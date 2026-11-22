@@ -11,6 +11,7 @@ const CardView = forwardRef<HTMLDivElement, { data: CardData }>(({ data }, ref) 
   const gh = statOf(data, 'github');
   const lc = statOf(data, 'leetcode');
   const cf = statOf(data, 'codeforces');
+  const featured = data.projects.filter((p) => p.features?.length).slice(0, 2);
   const cols = [
     gh && { n: gh.publicRepos, label: 'GitHub repos', sub: `${gh.totalStars} stars` },
     lc && { n: lc.solved, label: 'LeetCode solved', sub: `${lc.medium} medium, ${lc.hard} hard` },
@@ -20,6 +21,7 @@ const CardView = forwardRef<HTMLDivElement, { data: CardData }>(({ data }, ref) 
   return (
     <div ref={ref} className="ticket">
       <div className="ticket-main">
+        {data.hasBanner && <img className="ticket-banner" src={`/api/u/${encodeURIComponent(profile.username)}/image/banner`} alt="" crossOrigin="anonymous" />}
         <div className="ticket-top"><span className="label ink">Devdeck pass</span><span className="label">@{profile.username}</span></div>
         <div className="ticket-id">
           <h1 className="display ticket-name">{profile.name}</h1>
@@ -39,10 +41,22 @@ const CardView = forwardRef<HTMLDivElement, { data: CardData }>(({ data }, ref) 
         ) : (
           <div className="label ticket-empty">No stats synced yet</div>
         )}
+        {featured.length > 0 && (
+          <div className="ticket-projects">
+            {featured.map((p) => (
+              <div className="ticket-project" key={p.id}>
+                <div className="label ink">{p.title}</div>
+                <ul className="mono">{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       <div className="perforation" aria-hidden="true" />
       <div className="ticket-stub">
-        <div className="avatar display" aria-hidden="true">{initials(profile.name)}</div>
+        {data.hasAvatar
+          ? <img className="avatar display" src={`/api/u/${encodeURIComponent(profile.username)}/image/avatar`} alt="" crossOrigin="anonymous" style={{ objectFit: 'cover' }} />
+          : <div className="avatar display" aria-hidden="true">{initials(profile.name)}</div>}
         <div className="barcode" aria-hidden="true">
           {BARS.map((w, i) => <span key={i} style={{ width: w }} />)}
         </div>

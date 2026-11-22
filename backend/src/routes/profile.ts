@@ -18,18 +18,23 @@ const profileSchema = z.object({
 // Public card by username
 r.get('/u/:username', async (req, res) => {
   const { rows } = await query(
-    `SELECT p.id, p.username, p.headline, p.bio, p.github_username, p.leetcode_username, p.codeforces_handle,
+    `SELECT p.id, p.user_id, p.username, p.headline, p.bio, p.github_username, p.leetcode_username, p.codeforces_handle,
             u.name, u.avatar_url
      FROM profile p JOIN app_user u ON u.id=p.user_id
      WHERE p.username=$1 AND p.is_public`, [req.params.username]);
   const p = rows[0];
   if (!p) return res.status(404).json({ error: 'Profile not found' });
-  const [stats, projects, badges] = await Promise.all([
+  const [stats, projects, badges, resume, images] = await Promise.all([
     query('SELECT platform, data, synced_at FROM platform_stat WHERE profile_id=$1', [p.id]),
-    query('SELECT id, title, description, url FROM project WHERE profile_id=$1 ORDER BY position, id', [p.id]),
+    query('SELECT id, title, description, url, features FROM project WHERE profile_id=$1 ORDER BY position, id', [p.id]),
     query('SELECT id, label, source FROM badge WHERE profile_id=$1 ORDER BY awarded_at DESC', [p.id]),
+    query('SELECT 1 FROM resume WHERE profile_id=$1', [p.id]),
+    query('SELECT kind FROM profile_image WHERE profile_id=$1', [p.id]),
   ]);
-  res.json({ profile: p, stats: stats.rows, projects: projects.rows, badges: badges.rows });
+  if ((req.user as any)?.id !== p.user_id) await query('INSERT INTO profile_view (profile_id) VALUES ($1)', [p.id]);
+  const { user_id: _owner, ...publicProfile } = p;
+  res.json({ profile: publicProfile, stats: stats.rows, projects: projects.rows, badges: badges.rows, hasResume: resume.rows.length > 0,
+    hasAvatar: images.rows.some((i) => i.kind === 'avatar'), hasBanner: images.rows.some((i) => i.kind === 'banner') });
 });
 
 // Current user's profile

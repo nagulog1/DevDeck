@@ -6,13 +6,22 @@ export interface Profile {
 }
 export interface PublicProfile extends Profile { name: string; avatar_url: string | null }
 export interface Stat { platform: 'github' | 'leetcode' | 'codeforces'; data: any; synced_at: string }
-export interface Project { id: number; title: string; description: string | null; url: string | null }
+export interface Project { id: number; title: string; description: string | null; url: string | null; features: string[] }
 export interface Badge { id: number; label: string; source: string | null }
-export interface CardData { profile: PublicProfile; stats: Stat[]; projects: Project[]; badges: Badge[] }
+export interface CardData { profile: PublicProfile; stats: Stat[]; projects: Project[]; badges: Badge[]; hasResume?: boolean; hasAvatar?: boolean; hasBanner?: boolean }
+export interface ExploreItem { username: string; headline: string | null; name: string; has_avatar: boolean; stars: number | null; solved: number | null }
+export interface Analytics { total: number; last7: number; last30: number; daily: { day: string; views: number }[] }
+export interface ResumeInfo { filename: string; size_bytes: number; uploaded_at: string }
 export interface ProfileInput {
   username: string; headline: string; bio: string;
   githubUsername: string; leetcodeUsername: string; codeforcesHandle: string;
 }
+
+export interface ProjectInput { title: string; description: string; url: string; features: string }
+const clean = (p: ProjectInput) => ({
+  title: p.title, description: p.description || null, url: p.url || null,
+  features: p.features.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 4),
+});
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
@@ -45,5 +54,22 @@ export const api = {
       }),
     }),
   sync: () => req<{ results: { platform: string; ok: boolean; error?: string }[] }>('/profile/sync', { method: 'POST' }),
+  listProjects: () => req<{ projects: Project[] }>('/projects'),
+  addProject: (p: ProjectInput) => req<{ project: Project }>('/projects', { method: 'POST', body: JSON.stringify(clean(p)) }),
+  updateProject: (id: number, p: ProjectInput) =>
+    req<{ project: Project }>(`/projects/${id}`, { method: 'PUT', body: JSON.stringify(clean(p)) }),
+  deleteProject: (id: number) => req<{ ok: true }>(`/projects/${id}`, { method: 'DELETE' }),
+  explore: (q: string, page: number) =>
+    req<{ profiles: ExploreItem[]; total: number; page: number; pageSize: number }>(`/profiles?q=${encodeURIComponent(q)}&page=${page}`),
+  analytics: () => req<Analytics>('/profile/analytics'),
+  uploadImage: (kind: 'avatar' | 'banner', file: File) =>
+    req<{ ok: true }>(`/profile/image/${kind}`, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file }),
+  deleteImage: (kind: 'avatar' | 'banner') => req<{ ok: true }>(`/profile/image/${kind}`, { method: 'DELETE' }),
+  getResume: () => req<{ resume: ResumeInfo | null }>('/resume'),
+  uploadResume: (file: File) =>
+    req<{ resume: ResumeInfo }>(`/resume?filename=${encodeURIComponent(file.name)}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/pdf' }, body: file,
+    }),
+  deleteResume: () => req<{ ok: true }>('/resume', { method: 'DELETE' }),
   card: (username: string) => req<CardData>(`/u/${encodeURIComponent(username)}`),
 };

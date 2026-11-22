@@ -11,6 +11,12 @@ import { setupAuth } from './auth.js';
 import authRoutes from './routes/auth.js';
 import profileRoutes from './routes/profile.js';
 import syncRoutes from './routes/sync.js';
+import projectRoutes from './routes/projects.js';
+import resumeRoutes from './routes/resume.js';
+import exploreRoutes from './routes/explore.js';
+import analyticsRoutes from './routes/analytics.js';
+import imageRoutes from './routes/images.js';
+import ogRoutes from './routes/og.js';
 
 export function createApp() {
   const app = express();
@@ -36,8 +42,15 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api', profileRoutes);
   app.use('/api', syncRoutes);
+  app.use('/api', projectRoutes);
+  app.use('/api', resumeRoutes);
+  app.use('/api', exploreRoutes);
+  app.use('/api', analyticsRoutes);
+  app.use('/api', imageRoutes);
+  app.use(ogRoutes);
 
   app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'File is too large (max 5 MB)' });
     console.error(err);
     res.status(500).json({ error: 'Internal server error' });
   });

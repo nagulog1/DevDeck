@@ -24,9 +24,41 @@ export async function syncProfile(profileId: number, fetchers: Fetchers = defaul
         `INSERT INTO platform_stat (profile_id, platform, data) VALUES ($1,$2,$3)
          ON CONFLICT (profile_id, platform) DO UPDATE SET data=EXCLUDED.data, synced_at=now()`,
         [profileId, platform, JSON.stringify(data)]);
+      const badges = (data as { badges?: unknown })?.badges;
+      if (Array.isArray(badges)) await replaceBadges(profileId, platform, badges.map(String));
       return { platform, ok: true };
     } catch (e: any) {
       return { platform, ok: false, error: e.message };
     }
   }));
+}
+
+/** Badges synced from a platform replace that platform's previous badges; manual ones are untouched. */
+async function replaceBadges(profileId: number, source: string, labels: string[]) {
+  await query('DELETE FROM badge WHERE profile_id=$1 AND source=$2', [profileId, source]);
+  for (const label of labels.slice(0, 20)) {
+    await query('INSERT INTO badge (profile_id, label, source) VALUES ($1,$2,$3)', [profileId, label.slice(0, 80), source]);
+  }
+}
+
+const STALE_HOURS = 6;
+
+/** Re-syncs profiles that have linked accounts and haven't been synced recently. Runs one profile at a time. */
+export async function syncStaleProfiles(fetchers: Fetchers = defaultFetchers): Promise<number> {
+  const { rows } = await query(
+    `SELECT p.id FROM profile p
+     WHERE (p.github_username IS NOT NULL OR p.leetcode_username IS NOT NULL OR p.codeforces_handle IS NOT NULL)
+       AND COALESCE((SELECT MAX(synced_at) FROM platform_stat s WHERE s.profile_id=p.id), 'epoch') < now() - make_interval(hours => $1)
+     ORDER BY p.id LIMIT 50`, [STALE_HOURS]);
+  for (const { id } of rows) {
+    try { await syncProfile(id, fetchers); } catch (e) { console.error('background sync failed for profile', id, e); }
+    await new Promise((r) => setTimeout(r, 1500)); // be gentle with third-party APIs
+  }
+  return rows.length;
+}
+
+export function startBackgroundSync(everyMinutes = 60) {
+  const run = () => syncStaleProfiles().then((n) => n && console.log(`background sync: ${n} profile(s)`)).catch((e) => console.error('background sync error', e));
+  setTimeout(run, 30_000);
+  return setInterval(run, everyMinutes * 60_000);
 }

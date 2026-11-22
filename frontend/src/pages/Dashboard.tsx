@@ -2,6 +2,9 @@ import { FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ProfileInput, User } from '../api';
 import Logo from '../components/Logo';
+import ProjectsEditor from '../components/ProjectsEditor';
+import ResumeUpload from '../components/ResumeUpload';
+import ProfileMedia from '../components/ProfileMedia';
 
 const empty: ProfileInput = { username: '', headline: '', bio: '', githubUsername: '', leetcodeUsername: '', codeforcesHandle: '' };
 
@@ -56,6 +59,7 @@ export default function Dashboard({ user, onLogout }: { user: User; onLogout: ()
         <nav className="side-nav">
           <span className="side-item active"><i className="dot" />Overview</span>
           {hasProfile && <Link className="side-item" to={`/u/${form.username}`}><i className="dot off" />Public card</Link>}
+          <Link className="side-item" to="/explore"><i className="dot off" />Explore</Link>
         </nav>
         <div className="side-user">
           <div className="avatar sm display">{user.name.slice(0, 1)}</div>
@@ -91,6 +95,11 @@ export default function Dashboard({ user, onLogout }: { user: User; onLogout: ()
             <div className="actions"><button className="btn btn-dark" disabled={busy}>Save changes</button></div>
           </section>
         </form>
+        <div className="forms">
+          <ProjectsEditor enabled={hasProfile} onMessage={setMsg} />
+          <ResumeUpload enabled={hasProfile} username={form.username} onMessage={setMsg} />
+          <ProfileMedia enabled={hasProfile} username={form.username} onMessage={setMsg} />
+        </div>
       </main>
     </div>
   );
