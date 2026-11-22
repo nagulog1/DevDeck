@@ -49,7 +49,7 @@ Without these keys the server still starts, but Google login is disabled, so you
 - `backend/`: Express API, SQL migrations in `backend/migrations`, stats sync in `backend/src/sync`
 - `frontend/`: pages in `src/pages`, the card in `src/components/CardView.tsx`, styles in `src/styles.css`
 
-Key endpoints: `GET /api/u/:username` (public card), `PUT /api/profile`, `POST /api/profile/sync`, `GET /api/auth/google`.
+Key endpoints: `GET /api/u/:username` (public card), `PUT /api/profile`, `POST /api/profile/sync`, `GET /api/auth/google`, plus `/api/projects` and `/api/badges` (create, list, delete; projects also update).
 
 ## Fonts
 
@@ -57,4 +57,4 @@ Set `data-font` on `<html>` in `frontend/index.html`: `grotesk` (default), `seri
 
 ## Not built yet
 
-Editing projects and badges (the API has no endpoints for them yet), Docker images for deployment, and CI.
+Docker images for deployment, and CI.

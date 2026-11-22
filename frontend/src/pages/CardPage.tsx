@@ -55,6 +55,12 @@ export default function CardPage() {
                 ))}
               </section>
             )}
+            {data.badges.length > 0 && (
+              <section className="badges">
+                <span className="label">Badges</span>
+                {data.badges.map((b) => <span key={b.id} className="badge">{b.label}</span>)}
+              </section>
+            )}
           </>
         )}
       </main>
