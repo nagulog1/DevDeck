@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, ProfileInput, User } from '../api';
+import { api, Badge, Project, ProfileInput, User } from '../api';
 import Logo from '../components/Logo';
 
 const empty: ProfileInput = { username: '', headline: '', bio: '', githubUsername: '', leetcodeUsername: '', codeforcesHandle: '' };
@@ -19,6 +19,10 @@ export default function Dashboard({ user, onLogout }: { user: User; onLogout: ()
   const [hasProfile, setHasProfile] = useState(false);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [badges, setBadges] = useState<Badge[]>([]);
+  const [np, setNp] = useState({ title: '', description: '', url: '' });
+  const [nb, setNb] = useState('');
   const set = (k: keyof ProfileInput) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   useEffect(() => {
@@ -32,6 +36,24 @@ export default function Dashboard({ user, onLogout }: { user: User; onLogout: ()
       });
     });
   }, []);
+
+  useEffect(() => {
+    api.projects().then((r) => setProjects(r.projects)).catch(() => {});
+    api.badges().then((r) => setBadges(r.badges)).catch(() => {});
+  }, [hasProfile]);
+
+  const run = async (fn: () => Promise<void>) => {
+    setMsg('');
+    try { await fn(); } catch (err: any) { setMsg(err.message); }
+  };
+  const addProject = (e: FormEvent) => { e.preventDefault(); run(async () => {
+    const { project } = await api.addProject(np);
+    setProjects((p) => [...p, project]); setNp({ title: '', description: '', url: '' });
+  }); };
+  const addBadge = (e: FormEvent) => { e.preventDefault(); run(async () => {
+    const { badge } = await api.addBadge(nb);
+    setBadges((b) => [badge, ...b]); setNb('');
+  }); };
 
   const save = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setMsg('');
@@ -91,6 +113,47 @@ export default function Dashboard({ user, onLogout }: { user: User; onLogout: ()
             <div className="actions"><button className="btn btn-dark" disabled={busy}>Save changes</button></div>
           </section>
         </form>
+
+        {hasProfile ? (
+          <div className="forms">
+            <section>
+              <h2 className="display">Projects</h2>
+              <p className="muted">Up to 12, shown under your card.</p>
+              <ul className="rows">
+                {projects.map((p) => (
+                  <li key={p.id}>
+                    <span><strong>{p.title}</strong><br /><span className="muted">{p.description}</span></span>
+                    <button className="link label" onClick={() => run(async () => { await api.deleteProject(p.id); setProjects((x) => x.filter((y) => y.id !== p.id)); })}>Remove</button>
+                  </li>
+                ))}
+              </ul>
+              <form className="inline-form" onSubmit={addProject}>
+                <Field label="Title" value={np.title} onChange={(v) => setNp({ ...np, title: v })} placeholder="Project name" />
+                <Field label="Description" value={np.description} onChange={(v) => setNp({ ...np, description: v })} placeholder="One line" />
+                <Field label="Link" value={np.url} onChange={(v) => setNp({ ...np, url: v })} placeholder="https://" />
+                <div className="actions"><button className="btn btn-ghost" disabled={!np.title.trim()}>Add project</button></div>
+              </form>
+            </section>
+            <section>
+              <h2 className="display">Badges</h2>
+              <p className="muted">Short labels for achievements.</p>
+              <ul className="rows">
+                {badges.map((b) => (
+                  <li key={b.id}>
+                    <span>{b.label}</span>
+                    <button className="link label" onClick={() => run(async () => { await api.deleteBadge(b.id); setBadges((x) => x.filter((y) => y.id !== b.id)); })}>Remove</button>
+                  </li>
+                ))}
+              </ul>
+              <form className="inline-form" onSubmit={addBadge}>
+                <Field label="Badge" value={nb} onChange={setNb} placeholder="e.g. 100 Days of Code" />
+                <div className="actions"><button className="btn btn-ghost" disabled={!nb.trim()}>Add badge</button></div>
+              </form>
+            </section>
+          </div>
+        ) : (
+          <p className="muted">Save your profile to add projects and badges.</p>
+        )}
       </main>
     </div>
   );

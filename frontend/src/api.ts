@@ -45,5 +45,12 @@ export const api = {
       }),
     }),
   sync: () => req<{ results: { platform: string; ok: boolean; error?: string }[] }>('/profile/sync', { method: 'POST' }),
+  projects: () => req<{ projects: Project[] }>('/projects'),
+  addProject: (p: { title: string; description: string; url: string }) =>
+    req<{ project: Project }>('/projects', { method: 'POST', body: JSON.stringify(p) }),
+  deleteProject: (id: number) => req<{ ok: true }>(`/projects/${id}`, { method: 'DELETE' }),
+  badges: () => req<{ badges: Badge[] }>('/badges'),
+  addBadge: (label: string) => req<{ badge: Badge }>('/badges', { method: 'POST', body: JSON.stringify({ label }) }),
+  deleteBadge: (id: number) => req<{ ok: true }>(`/badges/${id}`, { method: 'DELETE' }),
   card: (username: string) => req<CardData>(`/u/${encodeURIComponent(username)}`),
 };
