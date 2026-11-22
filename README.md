@@ -49,7 +49,13 @@ Without these keys the server still starts, but Google login is disabled, so you
 - `backend/`: Express API, SQL migrations in `backend/migrations`, stats sync in `backend/src/sync`
 - `frontend/`: pages in `src/pages`, the card in `src/components/CardView.tsx`, styles in `src/styles.css`
 
-Key endpoints: `GET /api/u/:username` (public card), `PUT /api/profile`, `POST /api/profile/sync`, `GET /api/auth/google`, plus `/api/projects` and `/api/badges` (create, list, delete; projects also update).
+Key endpoints: `GET /api/u/:username` (public card), `PUT /api/profile`, `POST /api/profile/sync`, `GET /api/auth/google`, `GET /api/community`, `GET /api/check/:platform/:id`, `POST /api/projects/import-github`, plus `/api/projects` and `/api/badges` (create, list, delete; projects also update).
+
+## Features
+
+Google login, profile and linked accounts (with a found / not found check), GitHub / LeetCode / Codeforces stats sync, an activity heat map (GitHub and LeetCode), project showcase with GitHub import, badges, a community directory, a light / dark / system theme, and PNG export of the card.
+
+For a full-year GitHub heat map set `GITHUB_TOKEN` in `backend/.env`. Without it only about the last 90 days of public activity show.
 
 ## Fonts
 

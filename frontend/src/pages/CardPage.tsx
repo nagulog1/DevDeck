@@ -4,6 +4,8 @@ import { toPng } from 'html-to-image';
 import { api, CardData } from '../api';
 import CardView from '../components/CardView';
 import Logo from '../components/Logo';
+import HeatMap from '../components/HeatMap';
+import ThemeToggle from '../components/ThemeToggle';
 
 export default function CardPage() {
   const { username = '' } = useParams();
@@ -32,7 +34,10 @@ export default function CardPage() {
     <div className="shell">
       <header className="nav">
         <Logo />
-        <Link className="btn btn-dark" to="/login">Make your card</Link>
+        <div className="actions">
+          <ThemeToggle />
+          <Link className="btn btn-dark" to="/login">Make your card</Link>
+        </div>
       </header>
       <main className="stage">
         {error && <div className="label">{error}</div>}
@@ -44,6 +49,7 @@ export default function CardPage() {
               <button className="btn btn-dark" onClick={download}>Download PNG</button>
               <button className="btn btn-ghost" onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
             </div>
+            <HeatMap stats={data.stats} />
             {data.projects.length > 0 && (
               <section className="work">
                 <h2 className="display">Selected work</h2>
