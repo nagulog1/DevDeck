@@ -2,9 +2,10 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { query } from '../db.js';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { fetchGithubRepos } from '../sync/fetchers.js';
 
 const r = Router();
-r.use(requireAuth);
+r.use(['/projects', '/badges'], requireAuth);
 
 const httpUrl = z.string().url().max(300).refine((u) => /^https?:\/\//i.test(u), 'URL must start with http or https');
 const projectSchema = z.object({
@@ -37,6 +38,26 @@ r.post('/projects', async (req, res) => {
     'INSERT INTO project (profile_id, title, description, url, position) VALUES ($1,$2,$3,$4,$5) RETURNING id, title, description, url',
     [pid, d.title, d.description || null, d.url || null, count]);
   res.status(201).json({ project: rows[0] });
+});
+
+// Pull the user's most-starred public GitHub repos in as projects (skips ones already listed).
+r.post('/projects/import-github', async (req, res) => {
+  const row = (await query('SELECT id, github_username FROM profile WHERE user_id=$1', [uid(req)])).rows[0];
+  if (!row?.github_username) return res.status(400).json({ error: 'Link your GitHub username first' });
+  let repos;
+  try { repos = await fetchGithubRepos(row.github_username); }
+  catch (e: any) { return res.status(502).json({ error: 'Could not reach GitHub' }); }
+  const existing = new Set((await query('SELECT lower(title) AS t FROM project WHERE profile_id=$1', [row.id])).rows.map((x) => x.t));
+  let count = (await query('SELECT COUNT(*)::int AS n FROM project WHERE profile_id=$1', [row.id])).rows[0].n;
+  let added = 0;
+  for (const repo of repos) {
+    if (count >= 12 || added >= 6) break;
+    if (existing.has(repo.title.toLowerCase())) continue;
+    await query('INSERT INTO project (profile_id, title, description, url, position) VALUES ($1,$2,$3,$4,$5)',
+      [row.id, repo.title, repo.description, repo.url, count]);
+    count++; added++;
+  }
+  res.json({ added });
 });
 
 r.put('/projects/:id', async (req, res) => {

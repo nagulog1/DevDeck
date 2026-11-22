@@ -2,14 +2,31 @@ import { FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, Badge, Project, ProfileInput, User } from '../api';
 import Logo from '../components/Logo';
+import ThemeToggle from '../components/ThemeToggle';
 
 const empty: ProfileInput = { username: '', headline: '', bio: '', githubUsername: '', leetcodeUsername: '', codeforcesHandle: '' };
 
-function Field({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
+function Field({ label, value, onChange, placeholder, platform }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder?: string;
+  platform?: 'github' | 'leetcode' | 'codeforces';
+}) {
+  // For account fields, check the username exists once the user leaves the field.
+  const [state, setState] = useState<'idle' | 'checking' | 'ok' | 'bad'>('idle');
+  const verify = async () => {
+    if (!platform || !value.trim()) return setState('idle');
+    setState('checking');
+    try { setState((await api.check(platform, value.trim())).valid ? 'ok' : 'bad'); } catch { setState('idle'); }
+  };
   return (
     <label className="field">
       <span className="label">{label}</span>
-      <input value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <input value={value} placeholder={placeholder} onBlur={verify}
+        onChange={(e) => { onChange(e.target.value); setState('idle'); }} />
+      {state !== 'idle' && (
+        <span className={`check ${state}`} role="status">
+          {state === 'checking' ? 'Checking...' : state === 'ok' ? 'Found' : 'Not found on ' + label}
+        </span>
+      )}
     </label>
   );
 }
@@ -78,6 +95,8 @@ export default function Dashboard({ user, onLogout }: { user: User; onLogout: ()
         <nav className="side-nav">
           <span className="side-item active"><i className="dot" />Overview</span>
           {hasProfile && <Link className="side-item" to={`/u/${form.username}`}><i className="dot off" />Public card</Link>}
+          <Link className="side-item" to="/community"><i className="dot off" />Community</Link>
+          <ThemeToggle />
         </nav>
         <div className="side-user">
           <div className="avatar sm display">{user.name.slice(0, 1)}</div>
@@ -107,9 +126,9 @@ export default function Dashboard({ user, onLogout }: { user: User; onLogout: ()
           <section>
             <h2 className="display">Linked accounts</h2>
             <p className="muted">We read public stats only.</p>
-            <Field label="GitHub" value={form.githubUsername} onChange={set('githubUsername')} placeholder="username" />
-            <Field label="LeetCode" value={form.leetcodeUsername} onChange={set('leetcodeUsername')} placeholder="username" />
-            <Field label="Codeforces" value={form.codeforcesHandle} onChange={set('codeforcesHandle')} placeholder="handle" />
+            <Field platform="github" label="GitHub" value={form.githubUsername} onChange={set('githubUsername')} placeholder="username" />
+            <Field platform="leetcode" label="LeetCode" value={form.leetcodeUsername} onChange={set('leetcodeUsername')} placeholder="username" />
+            <Field platform="codeforces" label="Codeforces" value={form.codeforcesHandle} onChange={set('codeforcesHandle')} placeholder="handle" />
             <div className="actions"><button className="btn btn-dark" disabled={busy}>Save changes</button></div>
           </section>
         </form>
@@ -127,6 +146,13 @@ export default function Dashboard({ user, onLogout }: { user: User; onLogout: ()
                   </li>
                 ))}
               </ul>
+              <div className="actions">
+                <button className="btn btn-ghost" onClick={() => run(async () => {
+                  const { added } = await api.importGithub();
+                  setProjects((await api.projects()).projects);
+                  setMsg(added ? `Imported ${added} repo${added === 1 ? '' : 's'} from GitHub.` : 'Nothing new to import.');
+                })}>Import from GitHub</button>
+              </div>
               <form className="inline-form" onSubmit={addProject}>
                 <Field label="Title" value={np.title} onChange={(v) => setNp({ ...np, title: v })} placeholder="Project name" />
                 <Field label="Description" value={np.description} onChange={(v) => setNp({ ...np, description: v })} placeholder="One line" />

@@ -9,6 +9,7 @@ export interface Stat { platform: 'github' | 'leetcode' | 'codeforces'; data: an
 export interface Project { id: number; title: string; description: string | null; url: string | null }
 export interface Badge { id: number; label: string; source: string | null }
 export interface CardData { profile: PublicProfile; stats: Stat[]; projects: Project[]; badges: Badge[] }
+export interface Member { username: string; name: string; avatar_url: string | null; created_at: string }
 export interface ProfileInput {
   username: string; headline: string; bio: string;
   githubUsername: string; leetcodeUsername: string; codeforcesHandle: string;
@@ -52,5 +53,9 @@ export const api = {
   badges: () => req<{ badges: Badge[] }>('/badges'),
   addBadge: (label: string) => req<{ badge: Badge }>('/badges', { method: 'POST', body: JSON.stringify({ label }) }),
   deleteBadge: (id: number) => req<{ ok: true }>(`/badges/${id}`, { method: 'DELETE' }),
+  check: (platform: 'github' | 'leetcode' | 'codeforces', id: string) =>
+    req<{ valid: boolean }>(`/check/${platform}/${encodeURIComponent(id)}`),
+  importGithub: () => req<{ added: number }>('/projects/import-github', { method: 'POST' }),
+  community: (tab: 'new' | 'all') => req<{ members: Member[] }>(`/community?tab=${tab}`),
   card: (username: string) => req<CardData>(`/u/${encodeURIComponent(username)}`),
 };

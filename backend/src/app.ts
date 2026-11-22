@@ -12,6 +12,8 @@ import authRoutes from './routes/auth.js';
 import profileRoutes from './routes/profile.js';
 import syncRoutes from './routes/sync.js';
 import projectRoutes from './routes/projects.js';
+import checkRoutes from './routes/check.js';
+import communityRoutes from './routes/community.js';
 
 export function createApp() {
   const app = express();
@@ -38,6 +40,8 @@ export function createApp() {
   app.use('/api', profileRoutes);
   app.use('/api', syncRoutes);
   app.use('/api', projectRoutes);
+  app.use('/api', checkRoutes);
+  app.use('/api', communityRoutes);
 
   app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     console.error(err);
