@@ -8,9 +8,12 @@ export interface PublicProfile extends Profile { name: string; avatar_url: strin
 export interface Stat { platform: 'github' | 'leetcode' | 'codeforces'; data: any; synced_at: string }
 export interface Project { id: number; title: string; description: string | null; url: string | null; features: string[] }
 export interface Badge { id: number; label: string; source: string | null }
-export interface CardData { profile: PublicProfile; stats: Stat[]; projects: Project[]; badges: Badge[]; hasResume?: boolean; hasAvatar?: boolean; hasBanner?: boolean }
+export interface CardData { profile: PublicProfile; stats: Stat[]; projects: Project[]; badges: Badge[]; hasResume?: boolean; hasAvatar?: boolean; hasBanner?: boolean; portfolio?: Portfolio }
+export type ItemKind = 'education' | 'experience' | 'writing';
+export interface PortfolioItem { id: number; kind: ItemKind; title: string; org: string | null; location: string | null; dates: string | null; details: string[]; url: string | null }
+export interface Portfolio { status: string | null; status_at: string | null; skills: string[]; items: PortfolioItem[] }
+export interface ExtractionSummary { skills: number; education: number; experience: number; projects: number; status: boolean }
 export interface ExploreItem { username: string; headline: string | null; name: string; has_avatar: boolean; stars: number | null; solved: number | null }
-export interface Analytics { total: number; last7: number; last30: number; daily: { day: string; views: number }[] }
 export interface ResumeInfo { filename: string; size_bytes: number; uploaded_at: string }
 export interface ProfileInput {
   username: string; headline: string; bio: string;
@@ -61,10 +64,13 @@ export const api = {
   deleteProject: (id: number) => req<{ ok: true }>(`/projects/${id}`, { method: 'DELETE' }),
   explore: (q: string, page: number) =>
     req<{ profiles: ExploreItem[]; total: number; page: number; pageSize: number }>(`/profiles?q=${encodeURIComponent(q)}&page=${page}`),
-  analytics: () => req<Analytics>('/profile/analytics'),
   uploadImage: (kind: 'avatar' | 'banner', file: File) =>
     req<{ ok: true }>(`/profile/image/${kind}`, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file }),
   deleteImage: (kind: 'avatar' | 'banner') => req<{ ok: true }>(`/profile/image/${kind}`, { method: 'DELETE' }),
+  // Reads the stored resume PDF and fills the whole portfolio from it.
+  extractResume: () => req<{ summary: ExtractionSummary }>('/resume/extract', { method: 'POST' }),
+  getPortfolio: () => req<Portfolio>('/portfolio'),
+  updateAccount: (name: string) => req<{ user: User }>('/account', { method: 'PUT', body: JSON.stringify({ name }) }),
   getResume: () => req<{ resume: ResumeInfo | null }>('/resume'),
   uploadResume: (file: File) =>
     req<{ resume: ResumeInfo }>(`/resume?filename=${encodeURIComponent(file.name)}`, {

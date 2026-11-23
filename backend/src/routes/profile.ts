@@ -24,17 +24,20 @@ r.get('/u/:username', async (req, res) => {
      WHERE p.username=$1 AND p.is_public`, [req.params.username]);
   const p = rows[0];
   if (!p) return res.status(404).json({ error: 'Profile not found' });
-  const [stats, projects, badges, resume, images] = await Promise.all([
+  const [stats, projects, badges, resume, images, meta, items] = await Promise.all([
     query('SELECT platform, data, synced_at FROM platform_stat WHERE profile_id=$1', [p.id]),
     query('SELECT id, title, description, url, features FROM project WHERE profile_id=$1 ORDER BY position, id', [p.id]),
     query('SELECT id, label, source FROM badge WHERE profile_id=$1 ORDER BY awarded_at DESC', [p.id]),
     query('SELECT 1 FROM resume WHERE profile_id=$1', [p.id]),
     query('SELECT kind FROM profile_image WHERE profile_id=$1', [p.id]),
+    query('SELECT status, status_at, skills FROM profile WHERE id=$1', [p.id]),
+    query('SELECT id, kind, title, org, location, dates, details, url FROM portfolio_item WHERE profile_id=$1 ORDER BY position, id', [p.id]),
   ]);
   if ((req.user as any)?.id !== p.user_id) await query('INSERT INTO profile_view (profile_id) VALUES ($1)', [p.id]);
   const { user_id: _owner, ...publicProfile } = p;
   res.json({ profile: publicProfile, stats: stats.rows, projects: projects.rows, badges: badges.rows, hasResume: resume.rows.length > 0,
-    hasAvatar: images.rows.some((i) => i.kind === 'avatar'), hasBanner: images.rows.some((i) => i.kind === 'banner') });
+    hasAvatar: images.rows.some((i) => i.kind === 'avatar'), hasBanner: images.rows.some((i) => i.kind === 'banner'),
+    portfolio: { ...meta.rows[0], items: items.rows } });
 });
 
 // Current user's profile

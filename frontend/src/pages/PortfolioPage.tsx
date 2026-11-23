@@ -1,0 +1,66 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { api, CardData } from '../api';
+import Logo from '../components/Logo';
+import PortfolioView from '../components/PortfolioView';
+
+// A person's own portfolio page, built from their resume and profile, in DevDeck's visual style.
+export default function PortfolioPage() {
+  const { username = '' } = useParams();
+  const [data, setData] = useState<CardData | null>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    setData(null); setError('');
+    api.card(username).then(setData).catch((e) => setError(e.message));
+  }, [username]);
+
+  useEffect(() => {
+    if (data) document.title = `${data.profile.name} · Portfolio`;
+    return () => { document.title = 'DevDeck'; };
+  }, [data]);
+
+  const u = encodeURIComponent(username);
+  const p = data?.profile;
+  const links = p ? [
+    p.github_username && { label: 'GitHub', href: `https://github.com/${encodeURIComponent(p.github_username)}` },
+    p.leetcode_username && { label: 'LeetCode', href: `https://leetcode.com/u/${encodeURIComponent(p.leetcode_username)}` },
+    p.codeforces_handle && { label: 'Codeforces', href: `https://codeforces.com/profile/${encodeURIComponent(p.codeforces_handle)}` },
+    data?.hasResume && { label: 'Resume', href: `/api/u/${u}/resume` },
+  ].filter(Boolean) as { label: string; href: string }[] : [];
+  const empty = !data?.portfolio?.items.length && !data?.portfolio?.skills.length && !data?.projects.length && !p?.bio && !data?.portfolio?.status;
+
+  return (
+    <div className="shell">
+      <header className="nav">
+        <Logo />
+        <Link className="btn btn-ghost" to={`/u/${u}`}>View card</Link>
+      </header>
+      <main className="stage pfx">
+        {error && <div className="label">{error}</div>}
+        {!data && !error && <div className="label">Loading</div>}
+        {data && p && (
+          <>
+            <header className="pfx-head">
+              {data.hasAvatar
+                ? <img className="avatar" src={`/api/u/${u}/image/avatar`} alt="" />
+                : <div className="avatar display" aria-hidden="true">{p.name.slice(0, 1)}</div>}
+              <div>
+                <h1 className="display pfx-name">{p.name}</h1>
+                {p.headline && <div className="pfx-sub">{p.headline}</div>}
+              </div>
+            </header>
+            {links.length > 0 && (
+              <nav className="pfx-links">
+                {links.map((l) => <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>)}
+              </nav>
+            )}
+            {data.portfolio && <PortfolioView portfolio={data.portfolio} bio={p.bio} projects={data.projects} />}
+            {empty && <p className="muted" style={{ marginTop: 40 }}>This portfolio is still empty.</p>}
+            <footer className="pfx-foot label">Made with devdeck</footer>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

@@ -27,7 +27,8 @@ export function setupAuth() {
         if (!email) return done(new Error('Google account has no email'));
         const { rows } = await query(
           `INSERT INTO app_user (google_id, email, name, avatar_url) VALUES ($1,$2,$3,$4)
-           ON CONFLICT (google_id) DO UPDATE SET name=EXCLUDED.name, avatar_url=EXCLUDED.avatar_url
+           ON CONFLICT (google_id) DO UPDATE SET
+             name=CASE WHEN app_user.name_custom THEN app_user.name ELSE EXCLUDED.name END, avatar_url=EXCLUDED.avatar_url
            RETURNING id`,
           [profile.id, email, profile.displayName, profile.photos?.[0]?.value ?? null],
         );

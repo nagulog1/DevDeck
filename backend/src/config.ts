@@ -17,5 +17,10 @@ export const config = {
     callbackUrl: process.env.GOOGLE_CALLBACK_URL ?? 'http://localhost:8080/api/auth/google/callback',
   },
   githubToken: process.env.GITHUB_TOKEN ?? '',
+  geminiApiKey: process.env.GEMINI_API_KEY ?? '',
+  // From Google's model list at the time of writing; override with GEMINI_MODEL if it is retired.
+  geminiModel: process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite',
+  anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? '',
+  anthropicModel: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-5-5',
   isProd: process.env.NODE_ENV === 'production',
 };

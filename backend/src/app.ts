@@ -16,6 +16,8 @@ import resumeRoutes from './routes/resume.js';
 import exploreRoutes from './routes/explore.js';
 import analyticsRoutes from './routes/analytics.js';
 import imageRoutes from './routes/images.js';
+import portfolioRoutes from './routes/portfolio.js';
+import accountRoutes from './routes/account.js';
 import ogRoutes from './routes/og.js';
 
 export function createApp() {
@@ -47,6 +49,8 @@ export function createApp() {
   app.use('/api', exploreRoutes);
   app.use('/api', analyticsRoutes);
   app.use('/api', imageRoutes);
+  app.use('/api', portfolioRoutes);
+  app.use('/api', accountRoutes);
   app.use(ogRoutes);
 
   app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

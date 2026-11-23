@@ -50,7 +50,8 @@ export default function CardPage() {
           <>
             <CardView ref={ref} data={data} />
             <div className="actions">
-              <button className="btn btn-dark" onClick={download}>Download PNG</button>
+              <Link className="btn btn-dark" to={`/p/${encodeURIComponent(username)}`}>View portfolio</Link>
+              <button className="btn btn-ghost" onClick={download}>Download PNG</button>
               <button className="btn btn-ghost" onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
               <button className="btn btn-ghost" onClick={copyShare}>{sharedCopied ? 'Copied' : 'Copy share link'}</button>
               {data.hasResume && (
@@ -67,18 +68,6 @@ export default function CardPage() {
               <div className="badges">{data.badges.map((b) => <span key={b.id} className="badge mono">{b.label}</span>)}</div>
             )}
             {contributions && <Heatmap startDate={contributions.startDate} counts={contributions.counts} total={contributions.total} />}
-            {data.projects.length > 0 && (
-              <section className="work">
-                <h2 className="display">Selected work</h2>
-                {data.projects.map((p, i) => (
-                  <a key={p.id} className="work-row" href={p.url ?? undefined}>
-                    <span className="label">{String(i + 1).padStart(2, '0')}</span>
-                    <span><span className="display work-title">{p.title}</span><br /><span className="muted">{p.description}</span>
-                      {p.features?.length > 0 && <ul className="work-features">{p.features.map((f) => <li key={f}>{f}</li>)}</ul>}</span>
-                  </a>
-                ))}
-              </section>
-            )}
           </>
         )}
       </main>

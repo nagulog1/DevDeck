@@ -11,6 +11,7 @@
     "test": "tsx --test src/**/*.test.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.12.0",
     "@resvg/resvg-js": "^2.6.2",
     "connect-pg-simple": "^10.0.0",
     "cors": "^2.8.6",

@@ -41,7 +41,7 @@ export default function ProjectsEditor({ enabled, onMessage }: { enabled: boolea
   return (
     <section className="projects-editor">
       <h2 className="display">Portfolio</h2>
-      <p className="muted">Projects shown under “Selected work” on your public card.</p>
+      <p className="muted">Side projects shown on your portfolio. They are normally filled in from your resume; adding a GitHub link here also pulls the repo’s README features.</p>
       {!enabled && <p className="muted">Save your profile first to add projects.</p>}
       {projects.map((p) => (
         <div key={p.id} className="project-item">
