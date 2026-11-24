@@ -11,6 +11,7 @@ import ProjectsPage from './pages/dash/ProjectsPage';
 import CardPage from './pages/CardPage';
 import Explore from './pages/Explore';
 import PortfolioPage from './pages/PortfolioPage';
+import Landing from './pages/Landing';
 
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -19,6 +20,7 @@ export default function App() {
   if (user === undefined) return <div className="page-center label">Loading</div>;
   return (
     <Routes>
+      <Route path="/" element={<Landing user={user} />} />
       <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <Login />} />
       <Route path="/dashboard" element={user ? <Dashboard user={user} onLogout={() => setUser(null)} onUserChange={setUser} /> : <Navigate to="/login" replace />}>
         <Route index element={<OverviewPage />} />
@@ -31,7 +33,7 @@ export default function App() {
       <Route path="/explore" element={<Explore />} />
       <Route path="/u/:username" element={<CardPage />} />
       <Route path="/p/:username" element={<PortfolioPage />} />
-      <Route path="*" element={<Navigate to={user ? '/dashboard' : '/login'} replace />} />
+      <Route path="*" element={<Navigate to={user ? '/dashboard' : '/'} replace />} />
     </Routes>
   );
 }
