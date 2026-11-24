@@ -11,7 +11,7 @@ const FEATURES = [
   { n: '03', title: 'Projects from your READMEs', text: 'Link a GitHub repo and its key features are pulled from the README. Edit them by hand whenever you like.' },
   { n: '04', title: 'Contribution heatmap and badges', text: 'Your GitHub contribution calendar, LeetCode contest rating and badges sit right under your card.' },
   { n: '05', title: 'Share it anywhere', text: 'One link for your card, one for your portfolio. Download the card as a PNG, or copy a share link with a preview image.' },
-  { n: '06', title: 'See who is looking', text: 'Your dashboard counts profile views for the last 7 and 30 days, with a 14 day chart.' },
+  { n: '06', title: 'Make it yours', text: 'Add a profile photo and banner, choose the name shown on your card, and let visitors download your resume.' },
   { n: '07', title: 'Get discovered', text: 'Public cards are listed in Explore, a searchable directory of developers by name, username or headline.' },
   { n: '08', title: 'Always up to date', text: 'Stats sync again in the background every hour, or right away when you press Sync now.' },
 ];
