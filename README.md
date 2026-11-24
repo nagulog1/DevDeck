@@ -47,7 +47,7 @@ Without these keys the server still starts, but Google login is disabled, so you
 ## Project layout
 
 - `backend/`: Express API, SQL migrations in `backend/migrations`, stats sync in `backend/src/sync`
-- `frontend/`: pages in `src/pages`, the card in `src/components/CardView.tsx`, styles in `src/styles.css`
+- `frontend/`: pages in `src/pages` (the landing page at `/` is `Landing.tsx`), the card in `src/components/CardView.tsx`, styles in `src/styles.css`
 
 Key endpoints: `GET /api/u/:username` (public card), `PUT /api/profile`, `POST /api/profile/sync`, `GET /api/auth/google`.
 

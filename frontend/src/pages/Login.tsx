@@ -4,7 +4,7 @@ export default function Login() {
   return (
     <main className="login">
       <section className="login-brand">
-        <Logo to="/login" />
+        <Logo />
         <h1 className="display login-title">One card for everything you have shipped.</h1>
         <div className="label">Your stats, one link</div>
       </section>
