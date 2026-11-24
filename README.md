@@ -2,7 +2,7 @@
 
 A developer profile card. Sign in with Google, link your GitHub, LeetCode and Codeforces accounts, and share one card with your stats, projects and badges.
 
-**Stack:** React 19 + Vite + TypeScript (`frontend/`), Node.js + Express + TypeScript (`backend/`), PostgreSQL 16.
+**Stack:** React 19 + Vite + TypeScript (`frontend/`), Node.js + Express + TypeScript (`backend/`), PostgreSQL 16, and an Expo (React Native) app for iOS and Android (`mobile/`, see [mobile/README.md](mobile/README.md)).
 
 ## Run it locally
 
@@ -47,6 +47,7 @@ Without these keys the server still starts, but Google login is disabled, so you
 ## Project layout
 
 - `backend/`: Express API, SQL migrations in `backend/migrations`, stats sync in `backend/src/sync`
+- `mobile/`: the iOS and Android app (Expo Router screens in `mobile/src/app`)
 - `frontend/`: pages in `src/pages` (the landing page at `/` is `Landing.tsx`), the card in `src/components/CardView.tsx`, styles in `src/styles.css`
 
 Key endpoints: `GET /api/u/:username` (public card), `PUT /api/profile`, `POST /api/profile/sync`, `GET /api/auth/google`.
