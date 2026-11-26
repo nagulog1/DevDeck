@@ -43,13 +43,20 @@ async function replaceBadges(profileId: number, source: string, labels: string[]
 
 const STALE_HOURS = 6;
 
-/** Re-syncs profiles that have linked accounts and haven't been synced recently. Runs one profile at a time. */
+/**
+ * Re-syncs profiles that have linked accounts and haven't been tried recently, oldest attempt first.
+ * The attempt is recorded before syncing, so profiles that always fail (a deleted GitHub user, say)
+ * wait their turn instead of filling every batch and starving the rest. Runs one profile at a time.
+ */
 export async function syncStaleProfiles(fetchers: Fetchers = defaultFetchers): Promise<number> {
   const { rows } = await query(
-    `SELECT p.id FROM profile p
-     WHERE (p.github_username IS NOT NULL OR p.leetcode_username IS NOT NULL OR p.codeforces_handle IS NOT NULL)
-       AND COALESCE((SELECT MAX(synced_at) FROM platform_stat s WHERE s.profile_id=p.id), 'epoch') < now() - make_interval(hours => $1)
-     ORDER BY p.id LIMIT 50`, [STALE_HOURS]);
+    `UPDATE profile SET sync_attempted_at = now()
+     WHERE id IN (
+       SELECT p.id FROM profile p
+       WHERE (p.github_username IS NOT NULL OR p.leetcode_username IS NOT NULL OR p.codeforces_handle IS NOT NULL)
+         AND COALESCE(p.sync_attempted_at, 'epoch') < now() - make_interval(hours => $1)
+       ORDER BY p.sync_attempted_at NULLS FIRST, p.id LIMIT 50)
+     RETURNING id`, [STALE_HOURS]);
   for (const { id } of rows) {
     try { await syncProfile(id, fetchers); } catch (e) { console.error('background sync failed for profile', id, e); }
     await new Promise((r) => setTimeout(r, 1500)); // be gentle with third-party APIs

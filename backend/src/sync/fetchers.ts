@@ -12,10 +12,14 @@ export async function fetchGithub(username: string) {
   const headers: Record<string, string> = { Accept: 'application/vnd.github+json', 'User-Agent': 'devdeck' };
   if (config.githubToken) headers.Authorization = `Bearer ${config.githubToken}`;
   const u = encodeURIComponent(username);
-  const [user, repos] = await Promise.all([
-    getJson(`https://api.github.com/users/${u}`, { headers }),
-    getJson(`https://api.github.com/users/${u}/repos?per_page=100&sort=pushed`, { headers }),
-  ]);
+  const user = await getJson(`https://api.github.com/users/${u}`, { headers });
+  // GitHub returns at most 100 repos per page; read up to 10 pages so star totals aren't cut off.
+  const repos: any[] = [];
+  for (let page = 1; page <= 10; page++) {
+    const batch = await getJson(`https://api.github.com/users/${u}/repos?per_page=100&sort=pushed&page=${page}`, { headers });
+    repos.push(...batch);
+    if (batch.length < 100) break;
+  }
   const langs: Record<string, number> = {};
   let stars = 0;
   for (const r of repos as any[]) {

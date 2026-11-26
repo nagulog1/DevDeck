@@ -1,6 +1,7 @@
 import express, { Router } from 'express';
 import { query } from '../db.js';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { USERNAME } from './profile.js';
 
 const r = Router();
 const LIMITS = { avatar: 1024 * 1024, banner: 2 * 1024 * 1024 } as const;
@@ -46,14 +47,17 @@ r.delete('/profile/image/:kind', requireAuth, async (req, res) => {
   res.json({ ok: true });
 });
 
+// Public profiles' images, plus the owner's own while their profile is private.
 r.get('/u/:username/image/:kind', async (req, res) => {
-  if (!isKind(req.params.kind)) return res.status(404).end();
+  if (!isKind(req.params.kind) || !USERNAME.test(req.params.username)) return res.status(404).end();
   const { rows } = await query(
-    `SELECT i.mime, i.content FROM profile_image i JOIN profile p ON p.id=i.profile_id
-     WHERE p.username=$1 AND p.is_public AND i.kind=$2`, [req.params.username, String(req.params.kind)]);
+    `SELECT i.mime, i.content, p.is_public FROM profile_image i JOIN profile p ON p.id=i.profile_id
+     WHERE p.username=$1 AND i.kind=$2 AND (p.is_public OR p.user_id=$3)`,
+    [req.params.username, String(req.params.kind), (req.user as any)?.id ?? null]);
   if (!rows[0]) return res.status(404).end();
   res.setHeader('Content-Type', rows[0].mime);
-  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.setHeader('Cache-Control', rows[0].is_public ? 'public, max-age=300' : 'private, no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
   res.send(rows[0].content);
 });

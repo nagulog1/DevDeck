@@ -1,13 +1,14 @@
 import { forwardRef } from 'react';
 import type { CardData } from '../api';
+import QrCode from './QrCode';
 
 const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-const BARS = [3, 1, 2, 5, 1, 3, 2, 1, 4, 2, 1, 1, 3, 5, 2, 1, 3, 2, 4, 1, 2, 3, 1, 5, 2, 1, 3, 2, 1, 4];
 
 function statOf(data: CardData, p: string) { return data.stats.find((s) => s.platform === p)?.data; }
 
 const CardView = forwardRef<HTMLDivElement, { data: CardData }>(({ data }, ref) => {
   const { profile } = data;
+  const portfolioUrl = `${window.location.origin}/p/${encodeURIComponent(profile.username)}`;
   const gh = statOf(data, 'github');
   const lc = statOf(data, 'leetcode');
   const cf = statOf(data, 'codeforces');
@@ -57,12 +58,10 @@ const CardView = forwardRef<HTMLDivElement, { data: CardData }>(({ data }, ref) 
         {data.hasAvatar
           ? <img className="avatar display" src={`/api/u/${encodeURIComponent(profile.username)}/image/avatar`} alt="" crossOrigin="anonymous" style={{ objectFit: 'cover' }} />
           : <div className="avatar display" aria-hidden="true">{initials(profile.name)}</div>}
-        <div className="barcode" aria-hidden="true">
-          {BARS.map((w, i) => <span key={i} style={{ width: w }} />)}
-        </div>
+        <QrCode value={portfolioUrl} />
         <div>
-          <div className="label">Profile</div>
-          <div className="mono ink">devdeck.app/{profile.username}</div>
+          <div className="label">Scan for portfolio</div>
+          <div className="mono ink">{window.location.host}/p/{profile.username}</div>
         </div>
       </div>
     </div>

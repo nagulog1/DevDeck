@@ -1,6 +1,7 @@
 import { pool } from '../db.js';
 import { fetchReadmeFeatures } from '../sync/readme.js';
 import type { ParsedResume } from './parse.js';
+import { ResumeParseError } from './errors.js';
 
 const clip = (s: string | null | undefined, n: number): string | null => {
   const t = (s ?? '').replace(/\s+/g, ' ').trim();
@@ -41,14 +42,23 @@ export async function applyExtraction(profileId: number, p: ParsedResume): Promi
     .slice(0, 10);
   const status = clip(p.current_status, 140);
 
+  // An empty or failed read must never wipe what the person already has.
+  if (!education.length && !experience.length && !skills.length) {
+    throw new ResumeParseError('No skills, education or experience could be read from this resume, so nothing was changed. '
+      + 'Make sure it is a text-based PDF (not a scanned image) and try again.', 422);
+  }
+
   // README feature bullets for projects linked to a GitHub repo (best effort, outside the transaction).
   const withFeatures = await Promise.all(projects.map(async (x) => ({ ...x, features: await fetchReadmeFeatures(x.url) })));
 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query(`DELETE FROM portfolio_item WHERE profile_id=$1 AND kind IN ('education','experience')`, [profileId]);
+    // A section only gets replaced when the new read found something for it, so one section the
+    // model happens to miss doesn't delete what is already there.
     for (const [kind, list] of [['education', education], ['experience', experience]] as const) {
+      if (!list.length) continue;
+      await client.query('DELETE FROM portfolio_item WHERE profile_id=$1 AND kind=$2', [profileId, kind]);
       let pos = 0;
       for (const it of list) {
         await client.query(
@@ -56,23 +66,29 @@ export async function applyExtraction(profileId: number, p: ParsedResume): Promi
           [profileId, kind, it.title, it.org, it.location, it.dates, JSON.stringify(it.details), pos++]);
       }
     }
+    // Skills are kept if none were found. The status follows the roles, so it is only refreshed
+    // when experience was read (an empty status then correctly clears an ended role).
     await client.query(
-      `UPDATE profile SET skills=$1::jsonb, status=$2::text, status_at=CASE WHEN $2::text IS NULL THEN NULL ELSE now() END,
-         headline=COALESCE(NULLIF(headline,''), $3::text), bio=COALESCE(NULLIF(bio,''), $4::text) WHERE id=$5`,
-      [JSON.stringify(skills), status, clip(p.headline, 120), clip(p.summary, 500), profileId]);
+      `UPDATE profile SET
+         skills = CASE WHEN $1::boolean THEN $2::jsonb ELSE skills END,
+         status = CASE WHEN $3::boolean THEN $4::text ELSE status END,
+         status_at = CASE WHEN NOT $3::boolean THEN status_at WHEN $4::text IS NULL THEN NULL ELSE now() END,
+         headline=COALESCE(NULLIF(headline,''), $5::text), bio=COALESCE(NULLIF(bio,''), $6::text) WHERE id=$7`,
+      [skills.length > 0, JSON.stringify(skills), experience.length > 0, status, clip(p.headline, 120), clip(p.summary, 500), profileId]);
 
     let added = 0;
     const have = new Set((await client.query('SELECT lower(title) AS t FROM project WHERE profile_id=$1', [profileId])).rows.map((r) => r.t));
+    const existing = have.size;
     let pos = (await client.query('SELECT COALESCE(MAX(position)+1,0) AS n FROM project WHERE profile_id=$1', [profileId])).rows[0].n;
     for (const x of withFeatures) {
-      if (have.has(x.title.toLowerCase()) || have.size + added >= 20) continue;
+      if (have.has(x.title.toLowerCase()) || existing + added >= 20) continue;
       await client.query(
         `INSERT INTO project (profile_id, title, description, url, features, position) VALUES ($1,$2,$3,$4,$5,$6)`,
         [profileId, x.title, x.description, x.url, JSON.stringify(x.features), pos++]);
       have.add(x.title.toLowerCase()); added++;
     }
     await client.query('COMMIT');
-    return { skills: skills.length, education: education.length, experience: experience.length, projects: added, status: !!status };
+    return { skills: skills.length, education: education.length, experience: experience.length, projects: added, status: experience.length > 0 && !!status };
   } catch (e) {
     await client.query('ROLLBACK');
     throw e;

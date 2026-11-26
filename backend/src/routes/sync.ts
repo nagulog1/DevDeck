@@ -6,8 +6,11 @@ import { syncProfile } from '../sync/service.js';
 
 const r = Router();
 
-// Syncing hits third-party APIs, so keep it tighter than the global limit.
-const syncLimiter = rateLimit({ windowMs: 10 * 60_000, limit: 5, standardHeaders: true, legacyHeaders: false });
+// Syncing hits third-party APIs, so keep it tighter than the global limit (counted per user).
+const syncLimiter = rateLimit({
+  windowMs: 10 * 60_000, limit: 5, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: (req) => `user:${(req.user as any).id}`,
+});
 
 r.post('/profile/sync', requireAuth, syncLimiter, async (req, res) => {
   const { rows } = await query('SELECT id FROM profile WHERE user_id=$1', [(req.user as any).id]);

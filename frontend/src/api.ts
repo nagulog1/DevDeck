@@ -3,6 +3,7 @@ export interface Profile {
   username: string; headline: string | null; bio: string | null;
   github_username: string | null; leetcode_username: string | null; codeforces_handle: string | null;
   is_public: boolean;
+  resume_public?: boolean;
 }
 export interface PublicProfile extends Profile { name: string; avatar_url: string | null }
 export interface Stat { platform: 'github' | 'leetcode' | 'codeforces'; data: any; synced_at: string }
@@ -77,5 +78,9 @@ export const api = {
       method: 'PUT', headers: { 'Content-Type': 'application/pdf' }, body: file,
     }),
   deleteResume: () => req<{ ok: true }>('/resume', { method: 'DELETE' }),
+  setVisibility: (v: { isPublic?: boolean; resumePublic?: boolean }) =>
+    req<{ is_public: boolean; resume_public: boolean }>('/profile/visibility', { method: 'PUT', body: JSON.stringify(v) }),
+  // Permanently deletes the account; `confirm` must be the username.
+  deleteAccount: (confirm: string) => req<{ ok: true }>('/account', { method: 'DELETE', body: JSON.stringify({ confirm }) }),
   card: (username: string) => req<CardData>(`/u/${encodeURIComponent(username)}`),
 };
