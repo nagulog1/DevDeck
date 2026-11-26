@@ -1,8 +1,17 @@
 import pg from 'pg';
 import { config } from './config.js';
 
+/**
+ * Connection settings for a URL. Neon asks for channel binding, which pg only does when told to.
+ * pg treats sslmode=require as verify-full today but will weaken it in v9, so ask for verify-full outright.
+ */
+export const connectionOptions = (url: string) => ({
+  connectionString: url.replace(/([?&])sslmode=require(?=&|$)/, '$1sslmode=verify-full'),
+  enableChannelBinding: /[?&]channel_binding=require/.test(url),
+});
+
 export const pool = new pg.Pool({
-  connectionString: config.databaseUrl,
+  ...connectionOptions(config.databaseUrl),
   max: 10,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 10_000,

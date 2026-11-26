@@ -19,7 +19,11 @@ services:
       - key: SESSION_SECRET
         generateValue: true
       # You are asked for these in the Render dashboard; they are never stored in the repository.
+      # Neon: DATABASE_URL is the pooled string (host contains -pooler); DATABASE_URL_UNPOOLED is the direct one,
+      # used for schema migrations.
       - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
         sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false

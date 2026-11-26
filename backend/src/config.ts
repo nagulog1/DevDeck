@@ -1,4 +1,17 @@
-import 'dotenv/config';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+
+// The Neon CLI (`neon env pull` / `neon deploy`) writes the branch's DATABASE_URL and
+// DATABASE_URL_UNPOOLED to .env.local in the project root. It wins over backend/.env, except when
+// DATABASE_URL is already set in the environment (hosting) and in tests, which must never touch Neon.
+// To go back to a local database, rename .env.local.
+const testing = !!process.env.NODE_TEST_CONTEXT || process.env.NODE_ENV === 'test';
+if (!process.env.DATABASE_URL && !testing) {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  dotenv.config({ path: path.join(root, '.env.local'), quiet: true });
+}
+dotenv.config({ quiet: true }); // backend/.env: everything else; never overrides what is already set
 
 const DEV_DEFAULTS = {
   DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/devdeck',
@@ -49,6 +62,8 @@ const env = (name: keyof typeof DEV_DEFAULTS) => process.env[name] || DEV_DEFAUL
 export const config = {
   port: Number(process.env.PORT ?? 8080),
   databaseUrl: env('DATABASE_URL'),
+  // Direct (non-pooled) connection for schema migrations; the same database as above when there is no pooler.
+  databaseUrlUnpooled: process.env.DATABASE_URL_UNPOOLED || env('DATABASE_URL'),
   sessionSecret: env('SESSION_SECRET'),
   clientUrl: env('CLIENT_URL').replace(/\/+$/, ''),
   google: {
