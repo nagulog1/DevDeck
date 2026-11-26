@@ -27,6 +27,17 @@ export function productionConfigProblems(env: NodeJS.ProcessEnv): string[] {
   return problems;
 }
 
+/**
+ * Render tells each service its own https address. Use it for the two URL settings unless they are given
+ * explicitly (a custom domain, say), so the first deploy works before the address is known.
+ */
+export function withHostDefaults(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const host = env.RENDER_EXTERNAL_URL?.replace(/\/+$/, '');
+  if (!host) return env;
+  return { ...env, CLIENT_URL: env.CLIENT_URL || host, GOOGLE_CALLBACK_URL: env.GOOGLE_CALLBACK_URL || `${host}/api/auth/google/callback` };
+}
+Object.assign(process.env, withHostDefaults(process.env));
+
 const isProd = process.env.NODE_ENV === 'production';
 if (isProd) {
   const problems = productionConfigProblems(process.env);
