@@ -6,8 +6,8 @@
   "build": {
     "base": {
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://devdeck.onrender.com",
-        "EXPO_PUBLIC_WEB_URL": "https://devdeck.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://devdeck-t9ed.onrender.com",
+        "EXPO_PUBLIC_WEB_URL": "https://devdeck-t9ed.onrender.com"
       }
     },
     "preview": {
