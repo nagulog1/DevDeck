@@ -33,5 +33,9 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      # URL schemes allowed to receive a sign-in token: devdeck = the installed app, exp = Expo Go.
+      # Remove exp once everyone uses the installed app.
+      - key: MOBILE_REDIRECT_SCHEMES
+        value: devdeck,exp
       # CLIENT_URL and GOOGLE_CALLBACK_URL default to this service's onrender.com address.
       # Add them here only when you move to your own domain.

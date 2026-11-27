@@ -11,6 +11,7 @@ import rateLimit from 'express-rate-limit';
 import { config } from './config.js';
 import { pool } from './db.js';
 import { setupAuth } from './auth.js';
+import { bearerToSessionCookie } from './middleware/mobileAuth.js';
 import authRoutes from './routes/auth.js';
 import profileRoutes from './routes/profile.js';
 import syncRoutes from './routes/sync.js';
@@ -46,6 +47,7 @@ export function createApp() {
   app.use(cors({ origin: config.clientUrl, credentials: true }));
   app.use(express.json({ limit: '100kb' }));
   app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
+  app.use(bearerToSessionCookie); // mobile app: Authorization: Bearer <token> -> session cookie
   app.use(session({
     store: new PgStore({ pool, createTableIfMissing: true }),
     secret: config.sessionSecret,
