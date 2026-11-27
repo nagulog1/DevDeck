@@ -18,7 +18,7 @@ The DevDeck app for iOS and Android, built with Expo (React Native) and Expo Rou
    npx expo start --web    # browser preview
    ```
 
-Type-check with `npm run typecheck`. Build store binaries with EAS (`npx eas-cli@latest build`).
+Type-check with `npm run typecheck`. To install it on a phone without your computer (deployed backend, APK, TestFlight or Expo Go), follow [DEPLOY.md](DEPLOY.md).
 
 ## Google sign-in
 

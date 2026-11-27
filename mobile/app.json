@@ -10,7 +10,10 @@
     "backgroundColor": "#f4f3ef",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.devdeck.mobile"
+      "bundleIdentifier": "app.devdeck.mobile",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "app.devdeck.mobile",
@@ -50,6 +53,9 @@
     ],
     "experiments": {
       "typedRoutes": false
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
     }
   }
 }
