@@ -49,7 +49,7 @@ export default function ResumeUpload({ enabled, username, onMessage }: { enabled
       <h2 className="display">Resume / CV</h2>
       <p className="muted">
         Upload your resume as a PDF (max 5 MB). Your portfolio (skills, education, experience, projects) is read from it automatically.
-        Visitors also get a “View resume” button. The PDF is sent to the AI service this server uses (Gemini or Claude) to be read.
+        The PDF is sent to the AI service this server uses (Gemini or Claude) to be read. Visitors can only download it if you allow it below.
       </p>
       {!enabled && <p className="muted">Save your profile first to upload a resume.</p>}
       {resume && (

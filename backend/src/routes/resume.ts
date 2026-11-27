@@ -1,21 +1,45 @@
 import express, { Router } from 'express';
 import { query } from '../db.js';
 import rateLimit from 'express-rate-limit';
+import { config } from '../config.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { parseResume, ResumeParseError } from '../resume/parse.js';
 import { applyExtraction } from '../resume/apply.js';
+import { USERNAME } from './profile.js';
 
 const r = Router();
+const MAX_BYTES = 5 * 1024 * 1024;
 
-// Every parse is a paid model call, so keep it tight per client.
-const parseLimiter = rateLimit({ windowMs: 10 * 60_000, limit: 5, standardHeaders: true, legacyHeaders: false });
+// Every parse is a paid model call: a short burst limit per user, plus a daily cap below.
+const parseLimiter = rateLimit({
+  windowMs: 10 * 60_000, limit: 5, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: (req) => `user:${(req.user as any).id}`,
+});
+
+/** Counts one AI call for today and reports whether the user is still within the daily cap. */
+async function takeDailyAiCall(userId: number): Promise<boolean> {
+  const { rows } = await query(
+    `INSERT INTO ai_usage (user_id, day, calls) VALUES ($1, current_date, 1)
+     ON CONFLICT (user_id, day) DO UPDATE SET calls = ai_usage.calls + 1
+     RETURNING calls`, [userId]);
+  return rows[0].calls <= config.aiDailyLimit;
+}
+
+async function profileIdFor(userId: number): Promise<number | null> {
+  const { rows } = await query('SELECT id FROM profile WHERE user_id=$1', [userId]);
+  return rows[0]?.id ?? null;
+}
 
 // Reads the stored resume with the configured AI service and fills in the whole portfolio from it.
 r.post('/resume/extract', requireAuth, parseLimiter, async (req, res) => {
-  const pid = await profileIdFor((req.user as any).id);
+  const userId = (req.user as any).id;
+  const pid = await profileIdFor(userId);
   if (!pid) return res.status(409).json({ error: 'Save your profile first' });
   const { rows } = await query('SELECT content FROM resume WHERE profile_id=$1', [pid]);
   if (!rows[0]) return res.status(409).json({ error: 'Upload a resume PDF first' });
+  if (!(await takeDailyAiCall(userId))) {
+    return res.status(429).json({ error: `You can read your resume ${config.aiDailyLimit} times a day. Try again tomorrow.` });
+  }
   try {
     const parsed = await parseResume(rows[0].content as Buffer);
     res.json({ summary: await applyExtraction(pid, parsed) });
@@ -24,12 +48,6 @@ r.post('/resume/extract', requireAuth, parseLimiter, async (req, res) => {
     throw e;
   }
 });
-const MAX_BYTES = 5 * 1024 * 1024;
-
-async function profileIdFor(userId: number): Promise<number | null> {
-  const { rows } = await query('SELECT id FROM profile WHERE user_id=$1', [userId]);
-  return rows[0]?.id ?? null;
-}
 
 // Metadata for the signed-in user's own resume
 r.get('/resume', requireAuth, async (req, res) => {
@@ -62,14 +80,17 @@ r.delete('/resume', requireAuth, async (req, res) => {
   res.json({ ok: true });
 });
 
-// Public download, only for public profiles
+// Download: visitors only when the owner opted in on a public profile; the owner always.
 r.get('/u/:username/resume', async (req, res) => {
+  if (!USERNAME.test(req.params.username)) return res.status(404).json({ error: 'Resume not found' });
   const { rows } = await query(
     `SELECT r.filename, r.content FROM resume r JOIN profile p ON p.id=r.profile_id
-     WHERE p.username=$1 AND p.is_public`, [req.params.username]);
+     WHERE p.username=$1 AND ((p.is_public AND p.resume_public) OR p.user_id=$2)`,
+    [req.params.username, (req.user as any)?.id ?? null]);
   if (!rows[0]) return res.status(404).json({ error: 'Resume not found' });
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `inline; filename="${rows[0].filename}"`);
+  res.setHeader('Cache-Control', 'private, no-store');
   res.send(rows[0].content);
 });
 

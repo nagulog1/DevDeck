@@ -6,7 +6,8 @@ const PAGE_SIZE = 12;
 
 // Public directory: paginated, searchable by username, name or headline.
 r.get('/profiles', async (req, res) => {
-  const q = String(req.query.q ?? '').trim().slice(0, 60);
+  // Postgres rejects NUL bytes in text, so drop control characters before searching.
+  const q = String(req.query.q ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 60);
   const page = Math.max(1, Math.min(1000, Number(req.query.page) || 1));
   const like = `%${q.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
   const where = `p.is_public AND ($1='' OR p.username ILIKE $2 OR u.name ILIKE $2 OR COALESCE(p.headline,'') ILIKE $2)`;

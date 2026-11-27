@@ -1,0 +1,37 @@
+# Render Blueprint: one web service that serves both the API and the built website.
+# The database is hosted separately (Neon); paste its connection string as DATABASE_URL.
+services:
+  - type: web
+    name: devdeck
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    # --include=dev: TypeScript and Vite are needed to build, but NODE_ENV=production would skip them.
+    buildCommand: npm --prefix backend ci --include=dev && npm --prefix frontend ci --include=dev && npm run build
+    startCommand: npm --prefix backend start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22.18.0"
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      # You are asked for these in the Render dashboard; they are never stored in the repository.
+      # Neon: DATABASE_URL is the pooled string (host contains -pooler); DATABASE_URL_UNPOOLED is the direct one,
+      # used for schema migrations.
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      # CLIENT_URL and GOOGLE_CALLBACK_URL default to this service's onrender.com address.
+      # Add them here only when you move to your own domain.

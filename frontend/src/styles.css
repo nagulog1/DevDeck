@@ -219,3 +219,15 @@ a.side-user-link:hover { color: var(--accent); }
   .landing-step { padding: 24px; }
   .landing-card .ticket-main, .landing-stub { padding: 28px 24px; }
 }
+
+/* Privacy switches and account deletion */
+.account-block { margin-top: 72px; }
+.switch { display: flex; gap: 14px; align-items: flex-start; cursor: pointer; }
+.switch input { width: 20px; height: 20px; margin-top: 3px; flex: none; accent-color: var(--ink); cursor: pointer; }
+.switch input:disabled { cursor: not-allowed; }
+.switch > span { display: flex; flex-direction: column; gap: 4px; }
+.switch-help { font-size: 14px; }
+.btn-danger { border-color: #b3261e; color: #b3261e; }
+.btn-danger:not(:disabled):hover { background: #b3261e; color: var(--paper); }
+.danger-zone h2 { color: #b3261e; }
+.private-note { margin-bottom: 24px; }

@@ -48,6 +48,9 @@ export default function CardPage() {
         {!data && !error && <div className="label">Loading</div>}
         {data && (
           <>
+            {!data.profile.is_public && (
+              <p className="notice private-note" role="status">Only you can see this card: your profile is private. Change it in Dashboard → Account.</p>
+            )}
             <CardView ref={ref} data={data} />
             <div className="actions">
               <Link className="btn btn-dark" to={`/p/${encodeURIComponent(username)}`}>View portfolio</Link>

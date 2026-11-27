@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { Resvg } from '@resvg/resvg-js';
 import { query } from '../db.js';
+import rateLimit from 'express-rate-limit';
 import { config } from '../config.js';
+import { USERNAME } from './profile.js';
 
 const r = Router();
 
@@ -37,18 +39,35 @@ function svgFor(c: NonNullable<Awaited<ReturnType<typeof loadCard>>>): string {
 </svg>`;
 }
 
-r.get('/api/u/:username/og.png', async (req, res) => {
-  const card = await loadCard(req.params.username);
+// Rendering takes over a second of CPU and blocks the server while it runs, so finished images are
+// kept in memory (keyed by what is drawn, so edits show up straight away) and requests are limited.
+const MAX_CACHED = 200;
+const pngCache = new Map<string, Buffer>();
+const ogLimiter = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: true, legacyHeaders: false });
+
+function renderPng(svg: string): Buffer {
+  const hit = pngCache.get(svg);
+  if (hit) { pngCache.delete(svg); pngCache.set(svg, hit); return hit; } // most recently used goes last
+  const png = new Resvg(svg, { font: { loadSystemFonts: true, defaultFontFamily: 'Arial' } }).render().asPng();
+  pngCache.set(svg, png);
+  if (pngCache.size > MAX_CACHED) pngCache.delete(pngCache.keys().next().value!);
+  return png;
+}
+
+r.get('/api/u/:username/og.png', ogLimiter, async (req, res) => {
+  if (!USERNAME.test(String(req.params.username))) return res.status(404).end();
+  const card = await loadCard(String(req.params.username));
   if (!card) return res.status(404).end();
-  const png = new Resvg(svgFor(card), { font: { loadSystemFonts: true, defaultFontFamily: 'Arial' } }).render().asPng();
+  const png = renderPng(svgFor(card));
   res.setHeader('Content-Type', 'image/png');
   res.setHeader('Cache-Control', 'public, max-age=900');
   res.send(png);
 });
 
 // Share link: crawlers read the Open Graph tags; people are forwarded to the real card.
-r.get('/api/share/:username', async (req, res) => {
-  const card = await loadCard(req.params.username);
+r.get('/api/share/:username', ogLimiter, async (req, res) => {
+  if (!USERNAME.test(String(req.params.username))) return res.status(404).send('Not found');
+  const card = await loadCard(String(req.params.username));
   if (!card) return res.status(404).send('Not found');
   const origin = `${req.protocol}://${req.get('host')}`;
   const target = `${config.clientUrl}/u/${encodeURIComponent(card.username)}`;

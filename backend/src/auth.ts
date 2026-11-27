@@ -20,7 +20,9 @@ export function setupAuth() {
     return;
   }
   passport.use(new GoogleStrategy(
-    { clientID: config.google.clientId, clientSecret: config.google.clientSecret, callbackURL: config.google.callbackUrl },
+    // state: a random value kept in the session and checked on the way back, so nobody can
+    // complete a login they started and land a visitor in the attacker's account.
+    { clientID: config.google.clientId, clientSecret: config.google.clientSecret, callbackURL: config.google.callbackUrl, state: true },
     async (_at, _rt, profile, done) => {
       try {
         const email = profile.emails?.[0]?.value;

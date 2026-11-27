@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -15,11 +18,13 @@ import syncRoutes from './routes/sync.js';
 import projectRoutes from './routes/projects.js';
 import resumeRoutes from './routes/resume.js';
 import exploreRoutes from './routes/explore.js';
-import analyticsRoutes from './routes/analytics.js';
 import imageRoutes from './routes/images.js';
 import portfolioRoutes from './routes/portfolio.js';
 import accountRoutes from './routes/account.js';
 import ogRoutes from './routes/og.js';
+
+// backend/src (dev) and backend/dist (built) are both two levels below the repo root.
+const defaultDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'frontend', 'dist');
 
 export function createApp() {
   const app = express();
@@ -27,7 +32,18 @@ export function createApp() {
   setupAuth();
 
   app.set('trust proxy', 1);
-  app.use(helmet());
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        // Google profile photos come from googleusercontent.com; the QR code and PNG export use data:/blob: URLs.
+        'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+        // Google Fonts stylesheet and font files; html-to-image fetches them again to embed in the PNG.
+        'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
+        'connect-src': ["'self'", 'https://fonts.googleapis.com', 'https://fonts.gstatic.com'],
+      },
+    },
+  }));
   app.use(cors({ origin: config.clientUrl, credentials: true }));
   app.use(express.json({ limit: '100kb' }));
   app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
@@ -49,14 +65,26 @@ export function createApp() {
   app.use('/api', projectRoutes);
   app.use('/api', resumeRoutes);
   app.use('/api', exploreRoutes);
-  app.use('/api', analyticsRoutes);
   app.use('/api', imageRoutes);
   app.use('/api', portfolioRoutes);
   app.use('/api', accountRoutes);
   app.use(ogRoutes);
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
+
+  // The built React app. Every non-API GET falls back to index.html so client-side routes like /p/name work.
+  const dist = config.frontendDist || defaultDist;
+  if (fs.existsSync(path.join(dist, 'index.html'))) {
+    app.use(express.static(dist, { index: false, maxAge: '1h' }));
+    app.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
+  } else if (config.isProd) {
+    console.warn(`frontend build not found at ${dist}: only the API is served`);
+  }
 
   app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'File is too large (max 5 MB)' });
+    if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Request body is not valid JSON' });
+    // Postgres rejected the input itself (e.g. a NUL byte or a malformed number), not a server fault.
+    if (err?.code === '22021' || err?.code === '22P02') return res.status(400).json({ error: 'Invalid input' });
     console.error(err);
     res.status(500).json({ error: 'Internal server error' });
   });
