@@ -109,7 +109,7 @@ a.side-user-link:hover { color: var(--accent); }
   /* Phone: a 60px rail stays put; opening it slides the full menu over the page. */
   .side { position: fixed; left: 0; z-index: 50; }
   .side-collapsed .side { width: 60px; padding: 20px 8px; }
-  .side-open .side { width: min(288px, 86vw); padding: 24px 20px 24px 28px; box-shadow: 12px 0 0 -4px var(--accent); }
+  .side-open .side { width: min(288px, 86vw); padding: 24px 20px 24px 28px; box-shadow: 12px 0 32px rgba(14, 14, 14, 0.18); }
   .side-collapsed .side .side-item, .side-collapsed .side-toggle { width: 44px; }
   .dash-main { margin-left: 60px; padding: 28px 18px 48px; gap: 28px; }
   .dash-hero-who { margin-left: 12px; }
