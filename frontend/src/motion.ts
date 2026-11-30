@@ -82,7 +82,9 @@ export function useTilt(ref: React.RefObject<HTMLElement | null>, maxDeg = 8, de
     const leave = () => { cancelAnimationFrame(raf); el.classList.remove('tilting'); el.style.transform = ''; };
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerleave', leave);
-    return () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', leave); leave(); };
+    // Scrolling moves the card out from under a still mouse without a pointerleave, which left it stuck tilted.
+    window.addEventListener('scroll', leave, { passive: true });
+    return () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', leave); window.removeEventListener('scroll', leave); leave(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ref, maxDeg, ...deps]);
 }
