@@ -420,3 +420,12 @@ a.side-user-link:hover { color: var(--accent); }
 .sk-portfolio { width: 100%; }
 .sk-explore { pointer-events: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Count-up numbers keep the width of their final value (see CountUp in Landing.tsx) */
+.countup { display: inline-grid; font-variant-numeric: tabular-nums; }
+/* The sample card's three stats always share one row. They used to sit right at the wrapping point,
+   so a digit getting a pixel wider pushed the third stat onto a new line and back, many times a second. */
+.landing-card .ticket-stats { flex-wrap: nowrap; }
+.landing-card .stat { min-width: 0; }
+.countup > * { grid-area: 1 / 1; }
+.countup-final { visibility: hidden; }
