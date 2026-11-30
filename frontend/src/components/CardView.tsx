@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import type { CardData } from '../api';
+import { CardData, imageSrc } from '../api';
 import QrCode from './QrCode';
 
 const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
@@ -22,7 +22,7 @@ const CardView = forwardRef<HTMLDivElement, { data: CardData }>(({ data }, ref) 
   return (
     <div ref={ref} className="ticket">
       <div className="ticket-main">
-        {data.hasBanner && <img className="ticket-banner" src={`/api/u/${encodeURIComponent(profile.username)}/image/banner`} alt="" crossOrigin="anonymous" />}
+        {data.hasBanner && <img className="ticket-banner" src={imageSrc(profile.username, 'banner', data.bannerVersion)} alt="" crossOrigin="anonymous" />}
         <div className="ticket-top"><span className="label ink">Devdeck pass</span><span className="label">@{profile.username}</span></div>
         <div className="ticket-id">
           <h1 className="display ticket-name">{profile.name}</h1>
@@ -56,7 +56,7 @@ const CardView = forwardRef<HTMLDivElement, { data: CardData }>(({ data }, ref) 
       <div className="perforation" aria-hidden="true" />
       <div className="ticket-stub">
         {data.hasAvatar
-          ? <img className="avatar display" src={`/api/u/${encodeURIComponent(profile.username)}/image/avatar`} alt="" crossOrigin="anonymous" style={{ objectFit: 'cover' }} />
+          ? <img className="avatar display" src={imageSrc(profile.username, 'avatar', data.avatarVersion)} alt="" crossOrigin="anonymous" style={{ objectFit: 'cover' }} />
           : <div className="avatar display" aria-hidden="true">{initials(profile.name)}</div>}
         <QrCode value={portfolioUrl} />
         <div>

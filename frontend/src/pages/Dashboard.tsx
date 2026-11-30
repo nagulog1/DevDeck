@@ -57,7 +57,8 @@ export default function Dashboard({ user, onLogout, onUserChange }: { user: User
         githubUsername: profile.github_username ?? '', leetcodeUsername: profile.leetcode_username ?? '',
         codeforcesHandle: profile.codeforces_handle ?? '',
       });
-      api.card(profile.username).then((c) => setMedia((m) => ({ ...m, avatar: !!c.hasAvatar, banner: !!c.hasBanner }))).catch(() => {});
+      api.card(profile.username).then((c) => setMedia((m) => ({ ...m, avatar: !!c.hasAvatar, banner: !!c.hasBanner,
+        v: `${c.avatarVersion ?? ''}.${c.bannerVersion ?? ''}` }))).catch(() => {});
     });
   }, []);
 

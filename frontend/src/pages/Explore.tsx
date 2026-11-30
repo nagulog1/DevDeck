@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, ExploreItem } from '../api';
+import { api, ExploreItem, imageSrc } from '../api';
 import Logo from '../components/Logo';
 import { useReveal } from '../motion';
 import { ExploreSkeleton } from '../components/Skeleton';
@@ -41,7 +41,7 @@ export default function Explore() {
           {items.map((p) => (
             <Link key={p.username} to={`/u/${p.username}`} className="explore-card">
               {p.has_avatar
-                ? <img className="avatar sm" src={`/api/u/${p.username}/image/avatar`} alt="" />
+                ? <img className="avatar sm" src={imageSrc(p.username, 'avatar', p.avatar_version)} alt="" />
                 : <div className="avatar sm display">{p.name.slice(0, 1)}</div>}
               <div>
                 <div className="display">{p.name}</div>

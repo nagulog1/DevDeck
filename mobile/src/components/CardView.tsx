@@ -64,7 +64,7 @@ export default function CardView({ data, ref }: { data: CardData; ref?: React.Re
   return (
     <View ref={ref} collapsable={false} style={st.ticket}>
       <View style={st.main}>
-        {data.hasBanner && <Image source={{ uri: imageUrl(profile.username, 'banner') }} style={st.banner} accessibilityIgnoresInvertColors />}
+        {data.hasBanner && <Image source={{ uri: imageUrl(profile.username, 'banner', data.bannerVersion) }} style={st.banner} accessibilityIgnoresInvertColors />}
         <View style={st.top}><Label ink>Devdeck pass</Label><Label>@{profile.username}</Label></View>
         <View style={{ gap: 12 }}>
           <Display size={52} accessibilityRole="header">{profile.name}</Display>
@@ -85,7 +85,7 @@ export default function CardView({ data, ref }: { data: CardData; ref?: React.Re
       </View>
       <Perforation />
       <View style={st.stub}>
-        <Avatar name={profile.name} uri={data.hasAvatar ? imageUrl(profile.username, 'avatar') : null} size={88} />
+        <Avatar name={profile.name} uri={data.hasAvatar ? imageUrl(profile.username, 'avatar', data.avatarVersion) : null} size={88} />
         <Barcode />
         <View>
           <Label>Profile</Label>
