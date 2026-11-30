@@ -24,8 +24,17 @@ const STEPS = [
   { title: 'Share your link', text: 'Send devdeck.app/you to recruiters, or post it with its preview image.' },
 ];
 
+// The final number sits invisibly underneath the counting one, so the stat keeps its finished width
+// the whole time. Without it, 986 becoming 1068 widened the column and the stats row re-wrapped
+// on every frame, which made the card jump.
 function CountUp({ to, delay }: { to: number; delay: number }) {
-  return <>{useCountUp(to, 1400, delay)}</>;
+  const value = useCountUp(to, 1400, delay);
+  return (
+    <span className="countup">
+      <span className="countup-final" aria-hidden="true">{to}</span>
+      <span className="countup-live">{value}</span>
+    </span>
+  );
 }
 
 function SampleCard() {

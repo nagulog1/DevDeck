@@ -62,29 +62,32 @@ export function useCountUp(target: number, duration = 1200, delay = 0) {
 }
 
 // 3D tilt: the element leans toward the mouse (see .tilting in styles.css).
-// Mouse and pen only, so a finger scrolling past the card on a phone never tips it over.
+// Only on devices with a real mouse (hover + fine pointer), never on phones or tablets.
+// It pauses while the page scrolls: browsers send mouse moves as the page slides under a still
+// cursor, and re-tilting on those while scrolling made the card wobble.
 export function useTilt(ref: React.RefObject<HTMLElement | null>, maxDeg = 8, deps: unknown[] = []) {
   useEffect(() => {
     const el = ref.current;
-    if (!el || prefersReducedMotion()) return;
+    if (!el || prefersReducedMotion() || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     let raf = 0;
+    let scrolledAt = 0;
     const move = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
+      if (e.pointerType !== 'mouse' || performance.now() - scrolledAt < 250) return;
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const r = el.getBoundingClientRect();
         const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
         const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
         el.classList.add('tilting');
-        el.style.transform = `perspective(1000px) rotateX(${((0.5 - y) * maxDeg * 2).toFixed(2)}deg) rotateY(${((x - 0.5) * maxDeg * 2).toFixed(2)}deg) scale(1.02)`;
+        el.style.transform = `perspective(1000px) rotateX(${((0.5 - y) * maxDeg * 2).toFixed(2)}deg) rotateY(${((x - 0.5) * maxDeg * 2).toFixed(2)}deg)`;
       });
     };
     const leave = () => { cancelAnimationFrame(raf); el.classList.remove('tilting'); el.style.transform = ''; };
+    const scrolled = () => { scrolledAt = performance.now(); if (el.classList.contains('tilting')) leave(); };
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerleave', leave);
-    // Scrolling moves the card out from under a still mouse without a pointerleave, which left it stuck tilted.
-    window.addEventListener('scroll', leave, { passive: true });
-    return () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', leave); window.removeEventListener('scroll', leave); leave(); };
+    window.addEventListener('scroll', scrolled, { passive: true });
+    return () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', leave); window.removeEventListener('scroll', scrolled); leave(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ref, maxDeg, ...deps]);
 }
