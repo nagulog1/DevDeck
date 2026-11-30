@@ -5,6 +5,8 @@ import { api, CardData } from '../api';
 import CardView from '../components/CardView';
 import Logo from '../components/Logo';
 import Heatmap from '../components/Heatmap';
+import { CardSkeleton } from '../components/Skeleton';
+import { useTilt } from '../motion';
 
 export default function CardPage() {
   const { username = '' } = useParams();
@@ -18,11 +20,27 @@ export default function CardPage() {
     api.card(username).then(setData).catch((e) => setError(e.message));
   }, [username]);
 
+  // The card deals itself in when it first loads. The class comes off once that is over, so the
+  // downloaded PNG never catches the card half way through its entrance.
+  const [entering, setEntering] = useState(true);
+  useEffect(() => {
+    if (!data) return;
+    setEntering(true);
+    const t = setTimeout(() => setEntering(false), 1600);
+    return () => clearTimeout(t);
+  }, [data]);
+
   const contest = data?.stats.find((s) => s.platform === 'leetcode')?.data?.contest;
   const contributions = data?.stats.find((s) => s.platform === 'github')?.data?.contributions;
 
+  useTilt(ref, 5, [data]);
+
   const download = async () => {
     if (!ref.current) return;
+    setEntering(false);
+    ref.current.parentElement?.classList.remove('card-enter');
+    ref.current.classList.remove('tilting');
+    ref.current.style.transform = '';
     const url = await toPng(ref.current, { pixelRatio: 2, cacheBust: true });
     const a = document.createElement('a');
     a.href = url; a.download = `devdeck-${username}.png`; a.click();
@@ -45,13 +63,13 @@ export default function CardPage() {
       </header>
       <main className="stage">
         {error && <div className="label">{error}</div>}
-        {!data && !error && <div className="label">Loading</div>}
+        {!data && !error && <CardSkeleton />}
         {data && (
           <>
             {!data.profile.is_public && (
               <p className="notice private-note" role="status">Only you can see this card: your profile is private. Change it in Dashboard → Account.</p>
             )}
-            <CardView ref={ref} data={data} />
+            <div className={entering ? 'card-enter' : undefined}><CardView ref={ref} data={data} /></div>
             <div className="actions">
               <Link className="btn btn-dark" to={`/p/${encodeURIComponent(username)}`}>View portfolio</Link>
               <button className="btn btn-ghost" onClick={download}>Download PNG</button>

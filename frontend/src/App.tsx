@@ -12,9 +12,11 @@ import CardPage from './pages/CardPage';
 import Explore from './pages/Explore';
 import PortfolioPage from './pages/PortfolioPage';
 import Landing from './pages/Landing';
+import { useButtonRipple } from './motion';
 
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
+  useButtonRipple();
   useEffect(() => { api.me().then((r) => setUser(r.user)).catch(() => setUser(null)); }, []);
 
   if (user === undefined) return <div className="page-center label">Loading</div>;
