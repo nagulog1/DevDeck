@@ -5,6 +5,8 @@ import { api, CardData } from '../api';
 import CardView from '../components/CardView';
 import Logo from '../components/Logo';
 import Heatmap from '../components/Heatmap';
+import { CardSkeleton } from '../components/Skeleton';
+import { useTilt } from '../motion';
 
 export default function CardPage() {
   const { username = '' } = useParams();
@@ -31,10 +33,14 @@ export default function CardPage() {
   const contest = data?.stats.find((s) => s.platform === 'leetcode')?.data?.contest;
   const contributions = data?.stats.find((s) => s.platform === 'github')?.data?.contributions;
 
+  useTilt(ref, 5, [data]);
+
   const download = async () => {
     if (!ref.current) return;
     setEntering(false);
     ref.current.parentElement?.classList.remove('card-enter');
+    ref.current.classList.remove('tilting');
+    ref.current.style.transform = '';
     const url = await toPng(ref.current, { pixelRatio: 2, cacheBust: true });
     const a = document.createElement('a');
     a.href = url; a.download = `devdeck-${username}.png`; a.click();
@@ -57,7 +63,7 @@ export default function CardPage() {
       </header>
       <main className="stage">
         {error && <div className="label">{error}</div>}
-        {!data && !error && <div className="label">Loading</div>}
+        {!data && !error && <CardSkeleton />}
         {data && (
           <>
             {!data.profile.is_public && (

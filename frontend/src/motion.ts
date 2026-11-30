@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
+import type React from 'react';
 
 // Motion helpers. Every effect here is skipped when the visitor has asked for reduced motion,
 // and the CSS for them lives under @media (prefers-reduced-motion: no-preference) in styles.css.
@@ -58,4 +59,53 @@ export function useCountUp(target: number, duration = 1200, delay = 0) {
     return () => cancelAnimationFrame(raf);
   }, [target, duration, delay]);
   return value;
+}
+
+// 3D tilt: the element leans toward the mouse, with a soft glare that follows it (see .tilting in styles.css).
+// Mouse and pen only, so a finger scrolling past the card on a phone never tips it over.
+export function useTilt(ref: React.RefObject<HTMLElement | null>, maxDeg = 8, deps: unknown[] = []) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || prefersReducedMotion()) return;
+    let raf = 0;
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const r = el.getBoundingClientRect();
+        const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+        const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+        el.classList.add('tilting');
+        el.style.transform = `perspective(1000px) rotateX(${((0.5 - y) * maxDeg * 2).toFixed(2)}deg) rotateY(${((x - 0.5) * maxDeg * 2).toFixed(2)}deg) scale(1.02)`;
+        el.style.setProperty('--gx', `${(x * 100).toFixed(1)}%`);
+        el.style.setProperty('--gy', `${(y * 100).toFixed(1)}%`);
+      });
+    };
+    const leave = () => { cancelAnimationFrame(raf); el.classList.remove('tilting'); el.style.transform = ''; };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerleave', leave);
+    return () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', leave); leave(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ref, maxDeg, ...deps]);
+}
+
+// Click ripple: a ring spreads out from exactly where a .btn was pressed. Installed once for the whole app.
+export function useButtonRipple() {
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    const down = (e: PointerEvent) => {
+      const btn = (e.target as HTMLElement | null)?.closest<HTMLElement>('.btn');
+      if (!btn || (btn as HTMLButtonElement).disabled) return;
+      const r = btn.getBoundingClientRect();
+      const size = Math.max(r.width, r.height);
+      const ink = document.createElement('span');
+      ink.className = 'ripple';
+      ink.setAttribute('aria-hidden', 'true');
+      ink.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - r.left - size / 2}px;top:${e.clientY - r.top - size / 2}px`;
+      btn.appendChild(ink);
+      setTimeout(() => ink.remove(), 650);
+    };
+    document.addEventListener('pointerdown', down);
+    return () => document.removeEventListener('pointerdown', down);
+  }, []);
 }

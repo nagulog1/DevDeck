@@ -4,6 +4,7 @@ import { api, CardData } from '../api';
 import Logo from '../components/Logo';
 import PortfolioView from '../components/PortfolioView';
 import { useReveal } from '../motion';
+import { PortfolioSkeleton } from '../components/Skeleton';
 
 // A person's own portfolio page, built from their resume and profile, in DevDeck's visual style.
 export default function PortfolioPage() {
@@ -41,7 +42,7 @@ export default function PortfolioPage() {
       </header>
       <main className="stage pfx">
         {error && <div className="label">{error}</div>}
-        {!data && !error && <div className="label">Loading</div>}
+        {!data && !error && <PortfolioSkeleton />}
         {data && p && (
           <>
             {!p.is_public && (

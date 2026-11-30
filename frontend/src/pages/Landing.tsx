@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import type { User } from '../api';
 import Logo, { LogoMark } from '../components/Logo';
-import { useCountUp, useReveal } from '../motion';
+import { useRef } from 'react';
+import { useCountUp, useReveal, useTilt } from '../motion';
 
 const BARS = [3, 1, 2, 5, 1, 3, 2, 1, 4, 2, 1, 1, 3, 5, 2, 1, 3, 2, 4, 1, 2, 3];
 
@@ -33,8 +34,10 @@ function SampleCard() {
     { n: 512, label: 'LeetCode solved', sub: '260 medium, 48 hard' },
     { n: 1874, label: 'Codeforces rating', sub: 'expert' },
   ];
+  const ref = useRef<HTMLDivElement>(null);
+  useTilt(ref, 7);
   return (
-    <div className="ticket landing-card" aria-label="Example devdeck card">
+    <div ref={ref} className="ticket landing-card" aria-label="Example devdeck card">
       <div className="ticket-main">
         <div className="ticket-top"><span className="label ink">Devdeck pass</span><span className="label">@samrivera</span></div>
         <div className="ticket-id">

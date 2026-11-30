@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, ExploreItem } from '../api';
 import Logo from '../components/Logo';
 import { useReveal } from '../motion';
+import { ExploreSkeleton } from '../components/Skeleton';
 
 export default function Explore() {
   const [q, setQ] = useState('');
@@ -11,11 +12,13 @@ export default function Explore() {
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(12);
   const [error, setError] = useState('');
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => {
       api.explore(q, page).then((r) => { setItems(r.profiles); setTotal(r.total); setPageSize(r.pageSize); setError(''); })
-        .catch((e) => setError(e.message));
+        .catch((e) => setError(e.message))
+        .finally(() => setLoaded(true));
     }, 250);
     return () => clearTimeout(t);
   }, [q, page]);
@@ -33,6 +36,7 @@ export default function Explore() {
           <input value={q} placeholder="name, username or headline" onChange={(e) => { setQ(e.target.value); setPage(1); }} />
         </label>
         {error && <div className="notice mono">{error}</div>}
+        {!loaded && <ExploreSkeleton />}
         <div className="explore-grid">
           {items.map((p) => (
             <Link key={p.username} to={`/u/${p.username}`} className="explore-card">
@@ -50,7 +54,7 @@ export default function Explore() {
             </Link>
           ))}
         </div>
-        {items.length === 0 && !error && <div className="label">No profiles found</div>}
+        {loaded && items.length === 0 && !error && <div className="label">No profiles found</div>}
         {pages > 1 && (
           <div className="actions">
             <button className="btn btn-ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
