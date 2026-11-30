@@ -231,3 +231,72 @@ a.side-user-link:hover { color: var(--accent); }
 .btn-danger:not(:disabled):hover { background: #b3261e; color: var(--paper); }
 .danger-zone h2 { color: #b3261e; }
 .private-note { margin-bottom: 24px; }
+
+/* Motion
+   Everything below only runs when the visitor has not asked for reduced motion.
+   Only transform and opacity animate, so the browser can do it all on the compositor. */
+@media (prefers-reduced-motion: no-preference) {
+  :root { --ease-out: cubic-bezier(0.22, 1, 0.36, 1); --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1); }
+  html { scroll-behavior: smooth; }
+
+  @keyframes rise { from { opacity: 0; translate: 0 24px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes deal { from { opacity: 0; translate: 60px 40px; rotate: 6deg; } to { opacity: 1; translate: 0 0; rotate: 0deg; } }
+  @keyframes slide-in { from { opacity: 0; translate: 32px 0; } to { opacity: 1; translate: 0 0; } }
+  @keyframes bar { from { scale: 1 0; } to { scale: 1 1; } }
+  @keyframes draw-y { from { scale: 1 0; } to { scale: 1 1; } }
+  @keyframes pulse { 0%, 100% { scale: 1; opacity: 1; } 50% { scale: 1.6; opacity: 0.5; } }
+
+  /* Scroll reveals (see useReveal in motion.ts) */
+  .motion-ready [data-reveal] { transition: opacity 0.7s var(--ease-out), translate 0.7s var(--ease-out); transition-delay: var(--reveal-delay, 0ms); }
+  .motion-ready [data-reveal]:not(.in) { opacity: 0; translate: 0 28px; }
+
+  /* Buttons and links: a small lift with DevDeck's hard offset shadow, pressed flat on click */
+  .btn { transition: translate 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), background-color 0.2s, color 0.2s; }
+  .btn:not(:disabled):hover { translate: -2px -2px; box-shadow: 4px 4px 0 var(--accent); }
+  .btn:not(:disabled):active { translate: 0 0; box-shadow: 0 0 0 var(--accent); transition-duration: 0.05s; }
+  .side-item, .pfx-links a, .explore-card { transition: color 0.2s, background-color 0.2s, border-color 0.2s, translate 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out); }
+  .pfx-links a:hover { translate: 0 -2px; }
+  .motion-ready .explore-card { transition: opacity 0.7s var(--ease-out), translate 0.5s var(--ease-out), box-shadow 0.25s var(--ease-out), border-color 0.2s; transition-delay: var(--reveal-delay, 0ms), var(--reveal-delay, 0ms), 0ms, 0ms; }
+  .explore-card:hover, .motion-ready .explore-card.in:hover { translate: -3px -3px; box-shadow: 6px 6px 0 var(--accent); transition-delay: 0ms; }
+  .pf-status .dot { animation: pulse 2.4s ease-in-out infinite; }
+
+  /* Landing hero: text rises in line by line, then the sample card is dealt onto the table */
+  .landing-hero-text > * { animation: rise 0.8s var(--ease-out) both; }
+  .landing-hero-text > :nth-child(2) { animation-delay: 0.08s; }
+  .landing-hero-text > :nth-child(3) { animation-delay: 0.16s; }
+  .landing-hero-text > :nth-child(4) { animation-delay: 0.24s; }
+  .landing-card { animation: deal 1s var(--ease-spring) 0.25s both; transition: transform 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out); }
+  .landing-card:hover { transform: rotate(0deg) translate(-4px, -4px); box-shadow: 20px 20px 0 var(--accent); }
+  .landing-card .barcode span { transform-origin: bottom; animation: bar 0.5s var(--ease-out) both; }
+  .landing-card .barcode span:nth-child(3n + 1) { animation-delay: 0.7s; }
+  .landing-card .barcode span:nth-child(3n + 2) { animation-delay: 0.8s; }
+  .landing-card .barcode span:nth-child(3n) { animation-delay: 0.9s; }
+  .landing-caption { animation: fade 0.8s ease 1s both; }
+  .landing-nav .side-item { background: linear-gradient(var(--accent), var(--accent)) left bottom / 0 1.5px no-repeat; transition: color 0.2s, background-size 0.3s var(--ease-out); }
+  .landing-nav .side-item:hover { background-size: 100% 1.5px; }
+
+  /* Feature list: an accent rule grows along the top on hover */
+  .landing-feature { position: relative; }
+  .landing-feature::before { content: ''; position: absolute; left: 0; top: -1.5px; width: calc(100% - 28px); height: 3px; background: var(--accent); scale: 0 1; transform-origin: left; transition: scale 0.45s var(--ease-out); }
+  .landing-feature:hover::before { scale: 1 1; }
+  .landing-feature .landing-num { transition: translate 0.3s var(--ease-out); }
+  .landing-feature:hover .landing-num { translate: 6px 0; }
+  .motion-ready .landing-step { transition: opacity 0.7s var(--ease-out), translate 0.7s var(--ease-out), box-shadow 0.3s var(--ease-out); transition-delay: var(--reveal-delay, 0ms), var(--reveal-delay, 0ms), 0ms; }
+  .landing-step:hover { box-shadow: 8px 8px 0 var(--accent); }
+  .motion-ready .landing-step.in:hover { translate: -4px -4px; transition-delay: 0ms; }
+  .landing-cta .logo-mark { transition: rotate 0.5s var(--ease-spring); }
+  .landing-cta:hover .logo-mark { rotate: -8deg; }
+
+  /* Card page: the pass rises in, the stats follow, the perforation is torn, the stub slides across */
+  .card-enter .ticket { animation: rise 0.8s var(--ease-out) both; }
+  .card-enter .ticket-id > *, .card-enter .stat, .card-enter .ticket-projects { animation: rise 0.7s var(--ease-out) both; }
+  .card-enter .ticket-id > :nth-child(2) { animation-delay: 0.1s; }
+  .card-enter .ticket-id > :nth-child(3) { animation-delay: 0.15s; }
+  .card-enter .stat:nth-child(1) { animation-delay: 0.25s; }
+  .card-enter .stat:nth-child(2) { animation-delay: 0.35s; }
+  .card-enter .stat:nth-child(3) { animation-delay: 0.45s; }
+  .card-enter .ticket-projects { animation-delay: 0.55s; }
+  .card-enter .perforation { transform-origin: top; animation: draw-y 0.6s var(--ease-out) 0.3s both; }
+  .card-enter .ticket-stub { animation: slide-in 0.8s var(--ease-out) 0.35s both; }
+}

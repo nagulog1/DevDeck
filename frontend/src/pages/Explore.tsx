@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ExploreItem } from '../api';
 import Logo from '../components/Logo';
+import { useReveal } from '../motion';
 
 export default function Explore() {
   const [q, setQ] = useState('');
@@ -18,6 +19,8 @@ export default function Explore() {
     }, 250);
     return () => clearTimeout(t);
   }, [q, page]);
+
+  useReveal('.explore-card');
 
   const pages = Math.max(1, Math.ceil(total / pageSize));
   return (

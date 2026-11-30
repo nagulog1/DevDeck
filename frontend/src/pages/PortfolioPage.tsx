@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api, CardData } from '../api';
 import Logo from '../components/Logo';
 import PortfolioView from '../components/PortfolioView';
+import { useReveal } from '../motion';
 
 // A person's own portfolio page, built from their resume and profile, in DevDeck's visual style.
 export default function PortfolioPage() {
@@ -19,6 +20,8 @@ export default function PortfolioPage() {
     if (data) document.title = `${data.profile.name} · Portfolio`;
     return () => { document.title = 'DevDeck'; };
   }, [data]);
+
+  useReveal('.pfx .pf-status, .pfx .pf-bio, .pfx .pf-h, .pfx .pf-row, .pfx .pf-chips, .pfx-foot');
 
   const u = encodeURIComponent(username);
   const p = data?.profile;

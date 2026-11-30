@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { User } from '../api';
 import Logo, { LogoMark } from '../components/Logo';
+import { useCountUp, useReveal } from '../motion';
 
 const BARS = [3, 1, 2, 5, 1, 3, 2, 1, 4, 2, 1, 1, 3, 5, 2, 1, 3, 2, 4, 1, 2, 3];
 
@@ -22,6 +23,10 @@ const STEPS = [
   { title: 'Share your link', text: 'Send devdeck.app/you to recruiters, or post it with its preview image.' },
 ];
 
+function CountUp({ to, delay }: { to: number; delay: number }) {
+  return <>{useCountUp(to, 1400, delay)}</>;
+}
+
 function SampleCard() {
   const stats = [
     { n: 42, label: 'GitHub repos', sub: '318 stars' },
@@ -37,9 +42,9 @@ function SampleCard() {
           <div className="mono">Full stack developer · TypeScript, Go</div>
         </div>
         <div className="ticket-stats">
-          {stats.map((s) => (
+          {stats.map((s, i) => (
             <div className="stat" key={s.label}>
-              <div className="display landing-stat-n">{s.n}</div>
+              <div className="display landing-stat-n"><CountUp to={s.n} delay={500 + i * 120} /></div>
               <div className="label">{s.label}</div>
               <div className="mono stat-sub">{s.sub}</div>
             </div>
@@ -60,6 +65,7 @@ function SampleCard() {
 }
 
 export default function Landing({ user }: { user: User | null }) {
+  useReveal('.landing-section-head, .landing-feature, .landing-step, .landing-cta, .landing-foot');
   const primary = user
     ? <Link className="btn btn-dark" to="/dashboard">Go to dashboard</Link>
     : <Link className="btn btn-dark" to="/login">Make your card</Link>;
