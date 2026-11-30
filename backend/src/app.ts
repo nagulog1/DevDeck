@@ -46,7 +46,11 @@ export function createApp() {
   }));
   app.use(cors({ origin: config.clientUrl, credentials: true }));
   app.use(express.json({ limit: '100kb' }));
-  app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
+  app.use('/api', rateLimit({
+    windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false,
+    // The stock picture/banner files are static and cached; the account picker loads 16 of them at once.
+    skip: (req) => req.method === 'GET' && req.path.startsWith('/presets/'),
+  }));
   app.use(bearerToSessionCookie); // mobile app: Authorization: Bearer <token> -> session cookie
   app.use(session({
     store: new PgStore({ pool, createTableIfMissing: true }),

@@ -66,20 +66,61 @@ a.side-user-link:hover { color: var(--accent); }
 .login-panel h2 { font-size: 56px; }
 .login-panel p { color: #b9b6ae; }
 
-.dash { min-height: 100vh; display: flex; flex-wrap: wrap; }
-.side { flex: 0 0 272px; padding: 36px 32px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 44px; }
-.side-nav { display: flex; flex-direction: column; flex: 1; }
+.dash { min-height: 100vh; display: flex; }
 .side-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; font: 500 12px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--grey); text-decoration: none; }
 .side-item.active { color: var(--ink); }
 .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .dot.off { background: var(--paper); }
+
+/* Dashboard sidebar: full width with labels, or a 76px icon rail (.side-collapsed). */
+.side { position: sticky; top: 0; z-index: 30; height: 100vh; height: 100dvh; flex: none; width: 272px; padding: 36px 24px 28px 32px; background: var(--paper);
+  border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 40px; overflow-x: hidden; overflow-y: auto; }
+.side-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+.side .logo-word { white-space: nowrap; }
+.side-toggle { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--grey); cursor: pointer; }
+.side-toggle:hover { color: var(--ink); border-color: var(--line); background: var(--ticket); }
+.side-nav { display: flex; flex-direction: column; flex: 1; }
+.side .side-item { position: relative; min-height: 44px; padding: 10px 12px; margin-left: -12px; border-radius: 10px; white-space: nowrap; }
+.side .side-item .icon { flex: none; }
+.side .side-item:hover { color: var(--ink); }
+.side .side-item.active { color: var(--ink); background: var(--ticket); box-shadow: inset 0 0 0 1px var(--line); }
+.side .side-item.active::before { content: ''; position: absolute; left: -9px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--accent); }
+.side-rule { border: 0; border-top: 1px solid var(--line); width: 100%; margin: 8px 0; }
 .side-user { display: flex; gap: 12px; align-items: center; padding-top: 16px; border-top: 1px solid var(--line); }
+.side-user-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side .avatar.sm { flex: none; object-fit: cover; background: var(--ticket); }
+.side .side-logout { display: none; border: 0; background: none; cursor: pointer; }
+
+.side-collapsed .side { width: 76px; padding: 28px 14px; align-items: center; overflow: visible; }
+.side-collapsed .side-top { flex-direction: column; gap: 16px; }
+.side-collapsed .side .logo-word, .side-collapsed .side-user-text { display: none; }
+.side-collapsed .side .side-item { margin-left: 0; padding: 10px; justify-content: center; }
+.side-collapsed .side .side-item.active::before { left: -12px; }
+.side-collapsed .side-user { flex-direction: column; gap: 4px; }
+.side-collapsed .side .side-logout { display: flex; }
+/* Labels stay in the page for screen readers; on hover or keyboard focus they show as a tooltip beside the rail. */
+.side-collapsed .side-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.side-collapsed .side-item:hover .side-label, .side-collapsed .side-item:focus-visible .side-label {
+  width: auto; height: auto; overflow: visible; clip-path: none; z-index: 60; left: calc(100% + 14px); top: 50%; translate: 0 -50%;
+  padding: 6px 10px; border-radius: 8px; background: var(--ink); color: var(--paper); pointer-events: none; }
+.side-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(14, 14, 14, 0.4); }
+
+@media (max-width: 760px) {
+  /* Phone: a 60px rail stays put; opening it slides the full menu over the page. */
+  .side { position: fixed; left: 0; z-index: 50; }
+  .side-collapsed .side { width: 60px; padding: 20px 8px; }
+  .side-open .side { width: min(288px, 86vw); padding: 24px 20px 24px 28px; box-shadow: 12px 0 32px rgba(14, 14, 14, 0.18); }
+  .side-collapsed .side .side-item, .side-collapsed .side-toggle { width: 44px; }
+  .dash-main { margin-left: 60px; padding: 28px 18px 48px; gap: 28px; }
+  .dash-hero-who { margin-left: 12px; }
+  .dash-hero-who .avatar { width: 72px; height: 72px; font-size: 30px; }
+}
 .link { background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
-.dash-main { flex: 1 1 560px; padding: 48px 64px; display: flex; flex-direction: column; gap: 40px; min-width: 0; }
+.dash-main { flex: 1 1 0; padding: 48px 64px; display: flex; flex-direction: column; gap: 40px; min-width: 0; }
 .dash-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
 .dash-title { font-size: clamp(48px, 7vw, 88px); }
 .notice { padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; }
-.forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 72px; }
+.forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 72px; }
 .forms section { display: flex; flex-direction: column; gap: 24px; }
 .forms h2 { font-size: 40px; }
 .field { display: flex; flex-direction: column; gap: 10px; }
@@ -169,6 +210,35 @@ a.side-user-link:hover { color: var(--accent); }
 }
 
 .media-embed { display: flex; flex-direction: column; gap: 8px; }
+.media-kind { display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px; }
+.media-current { display: flex; gap: 16px; align-items: center; }
+.media-preview { flex: none; height: 56px; width: 56px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line); }
+.media-preview.is-banner { width: 168px; border-radius: 8px; }
+.media-preview.empty { background: repeating-linear-gradient(-45deg, var(--paper) 0 6px, var(--line) 6px 7px); }
+
+/* Stock picture / banner picker: real radio buttons, drawn as thumbnails. */
+.preset-grid { border: 0; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(56px, 72px)); }
+.preset-grid.is-banner { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.preset-grid legend { padding: 0; margin-bottom: 10px; }
+.preset-grid[disabled] { opacity: 0.5; }
+.preset { position: relative; display: block; cursor: pointer; border-radius: 12px; }
+.preset-grid.is-avatar .preset { border-radius: 50%; aspect-ratio: 1; }
+.preset input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.preset img { display: block; width: 100%; height: auto; aspect-ratio: 3; object-fit: cover; border-radius: inherit; border: 1.5px solid var(--line); }
+.preset-grid.is-avatar .preset img { aspect-ratio: 1; }
+.preset:hover img { border-color: var(--ink); }
+.preset input:checked + img { border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent); }
+.preset input:focus-visible + img { outline: 2px solid var(--accent); outline-offset: 4px; }
+.preset-check { position: absolute; right: -4px; top: -4px; display: none; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--paper); }
+.preset input:checked ~ .preset-check { display: grid; }
+
+/* Overview: the user's banner and picture as a header */
+.dash-hero { position: relative; margin-bottom: 8px; }
+.dash-hero-banner { display: block; width: 100%; height: clamp(96px, 18vw, 170px); object-fit: cover; border-radius: 20px; border: 1.5px solid var(--ink); }
+.dash-hero-banner.empty { display: grid; place-items: center; text-decoration: none; border-style: dashed; border-color: var(--line); color: var(--grey); }
+.dash-hero-who { display: flex; align-items: flex-end; gap: 16px; margin: -40px 0 0 24px; position: relative; }
+.dash-hero-who .avatar { width: 88px; height: 88px; font-size: 38px; background: var(--ticket); object-fit: cover; flex: none; }
+.pfx-banner { display: block; width: 100%; height: clamp(110px, 22vw, 220px); object-fit: cover; border-radius: 28px; border: 1.5px solid var(--ink); margin-bottom: 32px; }
 
 /* Landing page (/) */
 /* Darker grey and orange here so small text meets WCAG AA contrast (4.5:1) on paper. */
@@ -256,6 +326,11 @@ a.side-user-link:hover { color: var(--accent); }
   /* Buttons stay put and only gain the orange shadow: moving them out from under the cursor made the hover flicker */
   @media (hover: hover) { .btn:not(:disabled):hover { box-shadow: 4px 4px 0 var(--accent); } }
   .btn:not(:disabled):active { box-shadow: 0 0 0 var(--accent); transition-duration: 0.05s; }
+  /* Sidebar collapsing and the phone menu sliding open */
+  .side { transition: width 0.3s var(--ease-out), padding 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out); }
+  .side-backdrop { animation: fade 0.25s ease both; }
+  .preset img { transition: border-color 0.2s, box-shadow 0.2s var(--ease-out), scale 0.2s var(--ease-out); }
+  @media (hover: hover) { .preset:hover img { scale: 1.04; } }
   .side-item, .pfx-links a, .explore-card { transition: color 0.2s, background-color 0.2s, border-color 0.2s, translate 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out); }
   .pfx-links a:hover { translate: 0 -2px; }
   .motion-ready .explore-card { transition: opacity 0.7s var(--ease-out), translate 0.5s var(--ease-out), box-shadow 0.25s var(--ease-out), border-color 0.2s; transition-delay: var(--reveal-delay, 0ms), var(--reveal-delay, 0ms), 0ms, 0ms; }

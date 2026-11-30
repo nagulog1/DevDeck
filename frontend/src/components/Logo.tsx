@@ -16,7 +16,7 @@ export default function Logo({ to = '/' }: { to?: string }) {
   return (
     <Link to={to} className="logo" aria-label="devdeck home">
       <LogoMark />
-      devdeck
+      <span className="logo-word">devdeck</span>
     </Link>
   );
 }

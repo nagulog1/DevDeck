@@ -14,7 +14,7 @@ r.get('/profiles', async (req, res) => {
   const [list, total] = await Promise.all([
     query(
       `SELECT p.username, p.headline, u.name,
-              EXISTS(SELECT 1 FROM profile_image i WHERE i.profile_id=p.id AND i.kind='avatar') AS has_avatar,
+              (p.avatar_preset IS NOT NULL OR EXISTS(SELECT 1 FROM profile_image i WHERE i.profile_id=p.id AND i.kind='avatar')) AS has_avatar,
               (SELECT (data->>'totalStars')::int FROM platform_stat s WHERE s.profile_id=p.id AND s.platform='github') AS stars,
               (SELECT (data->>'solved')::int FROM platform_stat s WHERE s.profile_id=p.id AND s.platform='leetcode') AS solved
        FROM profile p JOIN app_user u ON u.id=p.user_id

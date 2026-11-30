@@ -4,6 +4,7 @@ export interface Profile {
   github_username: string | null; leetcode_username: string | null; codeforces_handle: string | null;
   is_public: boolean;
   resume_public?: boolean;
+  avatar_preset?: string | null; banner_preset?: string | null; // stock picture picked instead of an upload
 }
 export interface PublicProfile extends Profile { name: string; avatar_url: string | null }
 export interface Stat { platform: 'github' | 'leetcode' | 'codeforces'; data: any; synced_at: string }
@@ -20,6 +21,11 @@ export interface ProfileInput {
   username: string; headline: string; bio: string;
   githubUsername: string; leetcodeUsername: string; codeforcesHandle: string;
 }
+
+export type ImageKind = 'avatar' | 'banner';
+export interface Presets { avatar: string[]; banner: string[] }
+/** URL of one of the stock profile pictures / banners. */
+export const presetUrl = (kind: ImageKind, id: string) => `/api/presets/${kind}/${encodeURIComponent(id)}.webp`;
 
 export interface ProjectInput { title: string; description: string; url: string; features: string }
 const clean = (p: ProjectInput) => ({
@@ -68,6 +74,10 @@ export const api = {
   uploadImage: (kind: 'avatar' | 'banner', file: File) =>
     req<{ ok: true }>(`/profile/image/${kind}`, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file }),
   deleteImage: (kind: 'avatar' | 'banner') => req<{ ok: true }>(`/profile/image/${kind}`, { method: 'DELETE' }),
+  presets: () => req<Presets>('/presets'),
+  // Picks a stock image (replacing an upload of the same kind); null clears it.
+  setPreset: (kind: ImageKind, id: string | null) =>
+    req<{ ok: true; id: string | null }>(`/profile/preset/${kind}`, { method: 'PUT', body: JSON.stringify({ id }) }),
   // Reads the stored resume PDF and fills the whole portfolio from it.
   extractResume: () => req<{ summary: ExtractionSummary }>('/resume/extract', { method: 'POST' }),
   getPortfolio: () => req<Portfolio>('/portfolio'),
