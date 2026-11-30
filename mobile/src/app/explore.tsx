@@ -50,7 +50,7 @@ export default function Explore() {
         renderItem={({ item: p }) => (
           <Pressable accessibilityRole="link" onPress={() => router.push(`/u/${p.username}`)}
             style={({ pressed }) => ({ flexDirection: 'row', gap: 16, padding: 20, borderWidth: 1, borderColor: pressed ? colors.ink : colors.line, borderRadius: 16 })}>
-            <Avatar name={p.name} uri={p.has_avatar ? imageUrl(p.username, 'avatar') : null} size={40} letters={1} />
+            <Avatar name={p.name} uri={p.has_avatar ? imageUrl(p.username, 'avatar', p.avatar_version) : null} size={40} letters={1} />
             <View style={{ flex: 1, gap: 2 }}>
               <Display size={20} style={{ letterSpacing: -0.4 }}>{p.name}</Display>
               <Mono muted>@{p.username}</Mono>

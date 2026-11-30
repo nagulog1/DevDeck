@@ -3,7 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import type { ImageKind, ProfileInput, User } from '../../api';
 
 /** Whether the user has a profile picture / banner (uploaded or stock), and a version to reload them by. */
-export interface DashMedia { avatar: boolean; banner: boolean; v: number }
+export interface DashMedia { avatar: boolean; banner: boolean; v: number | string }
 
 // State shared by every dashboard page; it lives in the layout so it survives moving between pages.
 export interface DashCtx {

@@ -7,6 +7,13 @@ const r = Router();
 
 export const USERNAME = /^[a-z0-9_-]{3,30}$/;
 
+/** A short id for the image a profile currently shows: the upload time, or the stock picture's name. */
+export function imageVersion(uploads: { kind: string; updated_at: Date }[], kind: 'avatar' | 'banner', preset: string | null): string | null {
+  const up = uploads.find((i) => i.kind === kind);
+  if (up) return `u${new Date(up.updated_at).getTime().toString(36)}`;
+  return preset ? `p-${preset}` : null;
+}
+
 const handle = z.string().trim().max(60).optional().nullable().transform((v) => v || null);
 const profileSchema = z.object({
   username: z.string().regex(USERNAME),
@@ -39,7 +46,7 @@ r.get('/u/:username', async (req, res) => {
     query('SELECT id, title, description, url, features FROM project WHERE profile_id=$1 ORDER BY position, id', [p.id]),
     query('SELECT id, label, source FROM badge WHERE profile_id=$1 ORDER BY awarded_at DESC', [p.id]),
     query('SELECT 1 FROM resume WHERE profile_id=$1', [p.id]),
-    query('SELECT kind FROM profile_image WHERE profile_id=$1', [p.id]),
+    query('SELECT kind, updated_at FROM profile_image WHERE profile_id=$1', [p.id]),
     query('SELECT status, status_at, skills FROM profile WHERE id=$1', [p.id]),
     query('SELECT id, kind, title, org, location, dates, details, url FROM portfolio_item WHERE profile_id=$1 ORDER BY position, id', [p.id]),
   ]);
@@ -49,6 +56,10 @@ r.get('/u/:username', async (req, res) => {
     hasResume: resume.rows.length > 0 && (resumePublic || isOwner),
     hasAvatar: !!avatarPreset || images.rows.some((i) => i.kind === 'avatar'),
     hasBanner: !!bannerPreset || images.rows.some((i) => i.kind === 'banner'),
+    // Changes whenever the picture changes. Clients put it in the image URL (?v=) so a browser that
+    // cached the old image for a few minutes still loads the new one straight away.
+    avatarVersion: imageVersion(images.rows, 'avatar', avatarPreset),
+    bannerVersion: imageVersion(images.rows, 'banner', bannerPreset),
     portfolio: { ...meta.rows[0], items: items.rows } });
 });
 

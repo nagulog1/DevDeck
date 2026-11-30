@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, CardData } from '../api';
+import { api, CardData, imageSrc } from '../api';
 import Logo from '../components/Logo';
 import PortfolioView from '../components/PortfolioView';
 import { useReveal } from '../motion';
@@ -48,10 +48,10 @@ export default function PortfolioPage() {
             {!p.is_public && (
               <p className="notice private-note" role="status">Only you can see this portfolio: your profile is private. Change it in Dashboard → Account.</p>
             )}
-            {data.hasBanner && <img className="pfx-banner" src={`/api/u/${u}/image/banner`} alt="" />}
+            {data.hasBanner && <img className="pfx-banner" src={imageSrc(u, 'banner', data.bannerVersion)} alt="" />}
             <header className="pfx-head">
               {data.hasAvatar
-                ? <img className="avatar" src={`/api/u/${u}/image/avatar`} alt="" />
+                ? <img className="avatar" src={imageSrc(u, 'avatar', data.avatarVersion)} alt="" />
                 : <div className="avatar display" aria-hidden="true">{p.name.slice(0, 1)}</div>}
               <div>
                 <h1 className="display pfx-name">{p.name}</h1>

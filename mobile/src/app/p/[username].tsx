@@ -36,7 +36,7 @@ export default function PortfolioPage() {
       {data && p && (
         <>
           <View style={{ gap: 20 }}>
-            <Avatar name={p.name} uri={data.hasAvatar ? imageUrl(username, 'avatar') : null} size={88} letters={1} />
+            <Avatar name={p.name} uri={data.hasAvatar ? imageUrl(username, 'avatar', data.avatarVersion) : null} size={88} letters={1} />
             <View style={{ gap: 12 }}>
               <Display size={52} accessibilityRole="header">{p.name}</Display>
               {p.headline ? <Body muted style={{ fontSize: 19, lineHeight: 26 }}>{p.headline}</Body> : null}

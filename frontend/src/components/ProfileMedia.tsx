@@ -1,5 +1,5 @@
 import { ChangeEvent, useEffect, useState } from 'react';
-import { api, ImageKind, presetUrl, Presets } from '../api';
+import { api, ImageKind, imageSrc, presetUrl, Presets } from '../api';
 import Icon from './Icons';
 
 const LIMIT: Record<ImageKind, number> = { avatar: 1024 * 1024, banner: 2 * 1024 * 1024 };
@@ -15,7 +15,7 @@ export default function ProfileMedia({ enabled, username, onMessage, onChange }:
   enabled: boolean; username: string; onMessage: (m: string) => void;
   onChange?: (kind: ImageKind, has: boolean) => void;
 }) {
-  const [bust, setBust] = useState(0); // forces the preview <img> to reload after a change
+  const [bust, setBust] = useState<Record<ImageKind, string | number>>({ avatar: '', banner: '' }); // forces the preview <img> to reload after a change
   const [has, setHas] = useState<Record<ImageKind, boolean>>({ avatar: false, banner: false });
   const [picked, setPicked] = useState<Record<ImageKind, string | null>>({ avatar: null, banner: null });
   const [presets, setPresets] = useState<Presets>({ avatar: [], banner: [] });
@@ -24,14 +24,17 @@ export default function ProfileMedia({ enabled, username, onMessage, onChange }:
   useEffect(() => { api.presets().then(setPresets).catch(() => {}); }, []);
   useEffect(() => {
     if (!enabled) return;
-    api.card(username).then((c) => setHas({ avatar: !!c.hasAvatar, banner: !!c.hasBanner })).catch(() => {});
+    api.card(username).then((c) => {
+      setHas({ avatar: !!c.hasAvatar, banner: !!c.hasBanner });
+      setBust({ avatar: c.avatarVersion ?? '', banner: c.bannerVersion ?? '' });
+    }).catch(() => {});
     api.getProfile().then(({ profile }) => profile && setPicked({ avatar: profile.avatar_preset ?? null, banner: profile.banner_preset ?? null })).catch(() => {});
   }, [enabled, username]);
 
   const changed = (kind: ImageKind, now: boolean, preset: string | null) => {
     setHas((h) => ({ ...h, [kind]: now }));
     setPicked((p) => ({ ...p, [kind]: preset }));
-    setBust(Date.now());
+    setBust((b) => ({ ...b, [kind]: Date.now() }));
     onChange?.(kind, now);
   };
 
@@ -64,7 +67,7 @@ export default function ProfileMedia({ enabled, username, onMessage, onChange }:
           <div className="project-item">
             <div className="media-current">
               {has[kind]
-                ? <img className={`media-preview is-${kind}`} src={`/api/u/${username}/image/${kind}?v=${bust}`} alt="" />
+                ? <img className={`media-preview is-${kind}`} src={imageSrc(username, kind, bust[kind])} alt="" />
                 : <div className={`media-preview is-${kind} empty`} aria-hidden="true" />}
               <div>
                 <div className="display">{TITLE[kind]}</div>

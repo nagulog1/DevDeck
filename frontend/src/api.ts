@@ -10,12 +10,12 @@ export interface PublicProfile extends Profile { name: string; avatar_url: strin
 export interface Stat { platform: 'github' | 'leetcode' | 'codeforces'; data: any; synced_at: string }
 export interface Project { id: number; title: string; description: string | null; url: string | null; features: string[] }
 export interface Badge { id: number; label: string; source: string | null }
-export interface CardData { profile: PublicProfile; stats: Stat[]; projects: Project[]; badges: Badge[]; hasResume?: boolean; hasAvatar?: boolean; hasBanner?: boolean; portfolio?: Portfolio }
+export interface CardData { profile: PublicProfile; stats: Stat[]; projects: Project[]; badges: Badge[]; hasResume?: boolean; hasAvatar?: boolean; hasBanner?: boolean; avatarVersion?: string | null; bannerVersion?: string | null; portfolio?: Portfolio }
 export type ItemKind = 'education' | 'experience' | 'writing';
 export interface PortfolioItem { id: number; kind: ItemKind; title: string; org: string | null; location: string | null; dates: string | null; details: string[]; url: string | null }
 export interface Portfolio { status: string | null; status_at: string | null; skills: string[]; items: PortfolioItem[] }
 export interface ExtractionSummary { skills: number; education: number; experience: number; projects: number; status: boolean }
-export interface ExploreItem { username: string; headline: string | null; name: string; has_avatar: boolean; stars: number | null; solved: number | null }
+export interface ExploreItem { username: string; headline: string | null; name: string; has_avatar: boolean; avatar_version?: string | null; stars: number | null; solved: number | null }
 export interface ResumeInfo { filename: string; size_bytes: number; uploaded_at: string }
 export interface ProfileInput {
   username: string; headline: string; bio: string;
@@ -24,6 +24,9 @@ export interface ProfileInput {
 
 export type ImageKind = 'avatar' | 'banner';
 export interface Presets { avatar: string[]; banner: string[] }
+/** A user's profile picture / banner. `v` (avatarVersion / bannerVersion) makes the URL change with the picture. */
+export const imageSrc = (username: string, kind: ImageKind, v?: string | number | null) =>
+  `/api/u/${encodeURIComponent(username)}/image/${kind}${v ? `?v=${encodeURIComponent(String(v))}` : ''}`;
 /** URL of one of the stock profile pictures / banners. */
 export const presetUrl = (kind: ImageKind, id: string) => `/api/presets/${kind}/${encodeURIComponent(id)}.webp`;
 
