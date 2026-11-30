@@ -7,7 +7,7 @@ import VisibilitySwitch from '../../components/VisibilitySwitch';
 import { useDash } from './context';
 
 export default function AccountPage() {
-  const { form, set, name, setName, hasProfile, busy, save, setMsg } = useDash();
+  const { form, set, name, setName, hasProfile, busy, save, setMsg, onMediaChange } = useDash();
   const navigate = useNavigate();
   const [confirmText, setConfirmText] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -30,7 +30,7 @@ export default function AccountPage() {
           <h2 className="display">Your details</h2>
           <p className="muted">Your name, photos and the details shown on your card and portfolio.</p>
           <Field label="Name" value={name} onChange={setName} placeholder="Your full name" />
-          <ProfileMedia enabled={hasProfile} username={form.username} onMessage={setMsg} />
+          <ProfileMedia enabled={hasProfile} username={form.username} onMessage={setMsg} onChange={onMediaChange} />
           <Field label="Username (lowercase letters, numbers, - and _)" value={form.username} onChange={set('username')} placeholder="your-handle" />
           <Field label="Headline" value={form.headline} onChange={set('headline')} placeholder="Full-stack developer" />
           <Field label="Bio" value={form.bio} onChange={set('bio')} placeholder="One or two sentences" />

@@ -28,7 +28,7 @@ r.get('/u/:username', async (req, res) => {
   const viewer = (req.user as any)?.id ?? null;
   const { rows } = await query(
     `SELECT p.id, p.user_id, p.username, p.headline, p.bio, p.github_username, p.leetcode_username, p.codeforces_handle,
-            p.is_public, p.resume_public, u.name, u.avatar_url
+            p.is_public, p.resume_public, p.avatar_preset, p.banner_preset, u.name, u.avatar_url
      FROM profile p JOIN app_user u ON u.id=p.user_id
      WHERE p.username=$1 AND (p.is_public OR p.user_id=$2)`, [req.params.username, viewer]);
   const p = rows[0];
@@ -43,11 +43,12 @@ r.get('/u/:username', async (req, res) => {
     query('SELECT status, status_at, skills FROM profile WHERE id=$1', [p.id]),
     query('SELECT id, kind, title, org, location, dates, details, url FROM portfolio_item WHERE profile_id=$1 ORDER BY position, id', [p.id]),
   ]);
-  const { user_id: _owner, resume_public: resumePublic, ...publicProfile } = p;
+  const { user_id: _owner, resume_public: resumePublic, avatar_preset: avatarPreset, banner_preset: bannerPreset, ...publicProfile } = p;
   res.json({ profile: publicProfile, stats: stats.rows, projects: projects.rows, badges: badges.rows,
     // The download button only appears when the owner has opted in (the owner always sees their own).
     hasResume: resume.rows.length > 0 && (resumePublic || isOwner),
-    hasAvatar: images.rows.some((i) => i.kind === 'avatar'), hasBanner: images.rows.some((i) => i.kind === 'banner'),
+    hasAvatar: !!avatarPreset || images.rows.some((i) => i.kind === 'avatar'),
+    hasBanner: !!bannerPreset || images.rows.some((i) => i.kind === 'banner'),
     portfolio: { ...meta.rows[0], items: items.rows } });
 });
 

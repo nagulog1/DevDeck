@@ -48,6 +48,7 @@ export default function PortfolioPage() {
             {!p.is_public && (
               <p className="notice private-note" role="status">Only you can see this portfolio: your profile is private. Change it in Dashboard → Account.</p>
             )}
+            {data.hasBanner && <img className="pfx-banner" src={`/api/u/${u}/image/banner`} alt="" />}
             <header className="pfx-head">
               {data.hasAvatar
                 ? <img className="avatar" src={`/api/u/${u}/image/avatar`} alt="" />

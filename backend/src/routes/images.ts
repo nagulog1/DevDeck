@@ -2,6 +2,7 @@ import express, { Router } from 'express';
 import { query } from '../db.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { USERNAME } from './profile.js';
+import { PRESETS, PRESET_DIR, isPreset, presetFile } from '../presets.js';
 
 const r = Router();
 const LIMITS = { avatar: 1024 * 1024, banner: 2 * 1024 * 1024 } as const;
@@ -37,6 +38,8 @@ r.put('/profile/image/:kind', requireAuth, rawImage, async (req, res) => {
     `INSERT INTO profile_image (profile_id, kind, mime, content) VALUES ($1,$2,$3,$4)
      ON CONFLICT (profile_id, kind) DO UPDATE SET mime=EXCLUDED.mime, content=EXCLUDED.content, updated_at=now()`,
     [pid, kind, mime, body]);
+  // An upload replaces a stock image picked earlier.
+  await query(`UPDATE profile SET ${kind}_preset=NULL WHERE id=$1`, [pid]);
   res.json({ ok: true });
 });
 
@@ -44,22 +47,46 @@ r.delete('/profile/image/:kind', requireAuth, async (req, res) => {
   if (!isKind(req.params.kind)) return res.status(400).json({ error: 'Unknown image type' });
   const pid = await profileIdFor((req.user as any).id);
   await query('DELETE FROM profile_image WHERE profile_id=$1 AND kind=$2', [pid, String(req.params.kind)]);
+  await query(`UPDATE profile SET ${req.params.kind}_preset=NULL WHERE id=$1`, [pid]); // "Remove" clears a stock pick too
   res.json({ ok: true });
+});
+
+// The stock profile pictures and banners, and the files themselves (they never change once shipped).
+r.get('/presets', (_req, res) => res.json(PRESETS));
+r.use('/presets', express.static(PRESET_DIR, { maxAge: '7d', index: false }));
+
+// Pick a stock image (or { id: null } to go back to none). Replaces an uploaded image of the same kind.
+r.put('/profile/preset/:kind', requireAuth, async (req, res) => {
+  const kind: unknown = req.params.kind;
+  if (!isKind(kind)) return res.status(400).json({ error: 'Unknown image type' });
+  const id = req.body?.id ?? null;
+  if (id !== null && !isPreset(kind, id)) return res.status(400).json({ error: 'Unknown picture' });
+  const pid = await profileIdFor((req.user as any).id);
+  if (!pid) return res.status(409).json({ error: 'Save your profile first' });
+  await query(`UPDATE profile SET ${kind}_preset=$1, updated_at=now() WHERE id=$2`, [id, pid]);
+  if (id) await query('DELETE FROM profile_image WHERE profile_id=$1 AND kind=$2', [pid, kind]);
+  res.json({ ok: true, id });
 });
 
 // Public profiles' images, plus the owner's own while their profile is private.
 r.get('/u/:username/image/:kind', async (req, res) => {
   if (!isKind(req.params.kind) || !USERNAME.test(req.params.username)) return res.status(404).end();
+  const kind = req.params.kind as Kind;
+  // The upload if there is one, otherwise the stock image the user picked.
   const { rows } = await query(
-    `SELECT i.mime, i.content, p.is_public FROM profile_image i JOIN profile p ON p.id=i.profile_id
-     WHERE p.username=$1 AND i.kind=$2 AND (p.is_public OR p.user_id=$3)`,
-    [req.params.username, String(req.params.kind), (req.user as any)?.id ?? null]);
-  if (!rows[0]) return res.status(404).end();
-  res.setHeader('Content-Type', rows[0].mime);
-  res.setHeader('Cache-Control', rows[0].is_public ? 'public, max-age=300' : 'private, no-store');
+    `SELECT i.mime, i.content, p.is_public, p.${kind}_preset AS preset
+     FROM profile p LEFT JOIN profile_image i ON i.profile_id=p.id AND i.kind=$2
+     WHERE p.username=$1 AND (p.is_public OR p.user_id=$3)`,
+    [req.params.username, kind, (req.user as any)?.id ?? null]);
+  const row = rows[0];
+  const file = row && !row.content ? presetFile(kind, row.preset) : null;
+  if (!row || (!row.content && !file)) return res.status(404).end();
+  res.setHeader('Cache-Control', row.is_public ? 'public, max-age=300' : 'private, no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-  res.send(rows[0].content);
+  if (file) return res.type('image/webp').sendFile(file);
+  res.setHeader('Content-Type', row.mime);
+  res.send(row.content);
 });
 
 export default r;
