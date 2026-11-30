@@ -61,7 +61,7 @@ export function useCountUp(target: number, duration = 1200, delay = 0) {
   return value;
 }
 
-// 3D tilt: the element leans toward the mouse, with a soft glare that follows it (see .tilting in styles.css).
+// 3D tilt: the element leans toward the mouse (see .tilting in styles.css).
 // Mouse and pen only, so a finger scrolling past the card on a phone never tips it over.
 export function useTilt(ref: React.RefObject<HTMLElement | null>, maxDeg = 8, deps: unknown[] = []) {
   useEffect(() => {
@@ -77,8 +77,6 @@ export function useTilt(ref: React.RefObject<HTMLElement | null>, maxDeg = 8, de
         const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
         el.classList.add('tilting');
         el.style.transform = `perspective(1000px) rotateX(${((0.5 - y) * maxDeg * 2).toFixed(2)}deg) rotateY(${((x - 0.5) * maxDeg * 2).toFixed(2)}deg) scale(1.02)`;
-        el.style.setProperty('--gx', `${(x * 100).toFixed(1)}%`);
-        el.style.setProperty('--gy', `${(y * 100).toFixed(1)}%`);
       });
     };
     const leave = () => { cancelAnimationFrame(raf); el.classList.remove('tilting'); el.style.transform = ''; };

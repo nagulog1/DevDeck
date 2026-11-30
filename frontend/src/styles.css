@@ -310,12 +310,9 @@ a.side-user-link:hover { color: var(--accent); }
 
   @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
-  /* 3D card tilt (demo #4): see useTilt in motion.ts. The glare is a soft orange light that follows the mouse. */
+  /* 3D card tilt (demo #4): see useTilt in motion.ts. No glare overlay, just the tilt. */
   .ticket { transition: transform 0.5s var(--ease-out), box-shadow 0.4s var(--ease-out); will-change: auto; }
   .ticket.tilting { transition: transform 0.15s ease-out, box-shadow 0.4s var(--ease-out); will-change: transform; }
-  .ticket::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.3s;
-    background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 77, 28, 0.12), rgba(255, 255, 255, 0) 55%); }
-  .ticket.tilting::after { opacity: 1; }
 
   /* Click ripple (demo #6): see useButtonRipple in motion.ts */
   .btn { position: relative; overflow: hidden; isolation: isolate; }
