@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { query } from '../db.js';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { audit } from '../auditLog.js';
 
 const r = Router();
 
@@ -29,6 +30,7 @@ r.delete('/account', requireAuth, async (req, res, next) => {
   const expected = rows[0]?.username ?? 'delete';
   if (req.body?.confirm !== expected) return res.status(400).json({ error: `Type ${expected} to confirm` });
   await query('DELETE FROM app_user WHERE id=$1', [id]);
+  audit(id, 'account.delete');
   req.logout((err) => {
     if (err) return next(err);
     req.session.destroy(() => res.json({ ok: true }));

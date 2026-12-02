@@ -12,6 +12,7 @@ import { config } from './config.js';
 import { pool } from './db.js';
 import { setupAuth } from './auth.js';
 import { bearerToSessionCookie } from './middleware/mobileAuth.js';
+import { trustProxySetting, logProxyChain } from './trustProxy.js';
 import authRoutes from './routes/auth.js';
 import profileRoutes from './routes/profile.js';
 import syncRoutes from './routes/sync.js';
@@ -31,7 +32,8 @@ export function createApp() {
   const PgStore = connectPgSimple(session);
   setupAuth();
 
-  app.set('trust proxy', 1);
+  app.set('trust proxy', trustProxySetting()); // so req.ip (and so every rate limit) is the visitor
+  if (config.isProd) app.use('/api', logProxyChain());
   app.use(helmet({
     contentSecurityPolicy: {
       directives: {
@@ -85,7 +87,11 @@ export function createApp() {
   }
 
   app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-    if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'File is too large (max 5 MB)' });
+    if (err?.type === 'entity.too.large') {
+      // The limit of the parser that refused it: 1 MB / 2 MB for images, 5 MB for a resume.
+      const mb = err.limit >= 1024 * 1024 ? ` (max ${Math.round(err.limit / 1024 / 1024)} MB)` : '';
+      return res.status(413).json({ error: `File is too large${mb}` });
+    }
     if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Request body is not valid JSON' });
     // Postgres rejected the input itself (e.g. a NUL byte or a malformed number), not a server fault.
     if (err?.code === '22021' || err?.code === '22P02') return res.status(400).json({ error: 'Invalid input' });

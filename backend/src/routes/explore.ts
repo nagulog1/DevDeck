@@ -20,8 +20,8 @@ r.get('/profiles', async (req, res) => {
               (SELECT (data->>'totalStars')::int FROM platform_stat s WHERE s.profile_id=p.id AND s.platform='github') AS stars,
               (SELECT (data->>'solved')::int FROM platform_stat s WHERE s.profile_id=p.id AND s.platform='leetcode') AS solved
        FROM profile p JOIN app_user u ON u.id=p.user_id
-       WHERE ${where} ORDER BY p.updated_at DESC LIMIT ${PAGE_SIZE} OFFSET $3`,
-      [q, like, (page - 1) * PAGE_SIZE]),
+       WHERE ${where} ORDER BY p.updated_at DESC LIMIT $3 OFFSET $4`,
+      [q, like, PAGE_SIZE, (page - 1) * PAGE_SIZE]),
     query(`SELECT count(*)::int AS n FROM profile p JOIN app_user u ON u.id=p.user_id WHERE ${where}`, [q, like]),
   ]);
   res.json({ profiles: list.rows, total: total.rows[0].n, page, pageSize: PAGE_SIZE });
