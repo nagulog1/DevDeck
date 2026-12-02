@@ -22,6 +22,7 @@ import imageRoutes from './routes/images.js';
 import portfolioRoutes from './routes/portfolio.js';
 import accountRoutes from './routes/account.js';
 import ogRoutes from './routes/og.js';
+import { frontendRouter } from './staticFiles.js';
 
 // backend/src (dev) and backend/dist (built) are both two levels below the repo root.
 const defaultDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'frontend', 'dist');
@@ -62,6 +63,11 @@ export function createApp() {
   app.use(passport.initialize());
   app.use(passport.session());
 
+  // API answers can depend on who is signed in (a private card, the owner's own data), so by default no
+  // shared cache (CDN, proxy) may store them and the browser re-checks each time. Routes whose answers
+  // are public (stock pictures, public profile pictures, the share image) set their own Cache-Control.
+  app.use('/api', (_req, res, next) => { res.setHeader('Cache-Control', 'private, no-cache'); next(); });
+
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRoutes);
   app.use('/api', profileRoutes);
@@ -78,8 +84,7 @@ export function createApp() {
   // The built React app. Every non-API GET falls back to index.html so client-side routes like /p/name work.
   const dist = config.frontendDist || defaultDist;
   if (fs.existsSync(path.join(dist, 'index.html'))) {
-    app.use(express.static(dist, { index: false, maxAge: '1h' }));
-    app.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
+    app.use(frontendRouter(dist)); // hashed build files cached for a year, index.html always re-checked
   } else if (config.isProd) {
     console.warn(`frontend build not found at ${dist}: only the API is served`);
   }

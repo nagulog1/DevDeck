@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, CardData, imageSrc } from '../api';
+import { useCached } from '../cache';
 import Logo from '../components/Logo';
 import PortfolioView from '../components/PortfolioView';
 import { useReveal } from '../motion';
@@ -9,13 +10,9 @@ import { PortfolioSkeleton } from '../components/Skeleton';
 // A person's own portfolio page, built from their resume and profile, in DevDeck's visual style.
 export default function PortfolioPage() {
   const { username = '' } = useParams();
-  const [data, setData] = useState<CardData | null>(null);
-  const [error, setError] = useState('');
+  // Shows the portfolio from the last visit at once and refreshes it quietly. Only public profiles are kept.
+  const { data, error } = useCached<CardData>(`card:${username}`, () => api.card(username), { keep: (d) => d.profile.is_public });
 
-  useEffect(() => {
-    setData(null); setError('');
-    api.card(username).then(setData).catch((e) => setError(e.message));
-  }, [username]);
 
   useEffect(() => {
     if (data) document.title = `${data.profile.name} · Portfolio`;
