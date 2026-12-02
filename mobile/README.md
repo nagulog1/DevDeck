@@ -22,9 +22,15 @@ Type-check with `npm run typecheck`. To install it on a phone without your compu
 
 ## Google sign-in
 
-The app opens `GET /api/auth/google?app=<app redirect>` in the system browser. After Google, the backend sends the browser back to the app (`devdeck://auth?token=...`, or `exp://.../--/auth` in Expo Go) with a session token, and the app sends `Authorization: Bearer <token>` on every request. The token is the signed session id, so every existing route works unchanged. The token is kept in the iOS Keychain / Android Keystore (`expo-secure-store`).
+OAuth for native apps with PKCE (RFC 8252 / RFC 7636). The session token never travels in a URL.
 
-Only redirects with an allowed scheme get a token. The default is `devdeck,exp`; set `MOBILE_REDIRECT_SCHEMES` in `backend/.env` to change it (drop `exp` in production).
+1. The app makes a random `state` and a PKCE verifier and keeps them in secure storage (`src/lib/pkce.ts`).
+2. It opens `GET /api/auth/google/mobile?redirect_uri=..&state=..&code_challenge=..&code_challenge_method=S256` in the system browser. The backend checks the redirect against a fixed allowlist, keeps the request in the browser session, and sends the browser to Google with passport's own OAuth nonce and an account chooser.
+3. After Google, the browser comes back to `devdeck://auth?code=..&state=..` (or `exp://<LAN address>/--/auth` in Expo Go during development). The code works once and expires after 2 minutes.
+4. The app accepts the redirect only if `state` matches the sign-in it started, then `POST /api/auth/mobile/token` with the code and verifier. The response is `{ token }`, the signed session id, kept in the iOS Keychain / Android Keystore (`expo-secure-store`).
+5. The app sends `Authorization: Bearer <token>` on every request, so every existing route works unchanged.
+
+Allowed redirects: `devdeck://auth` always. Outside production also Expo Go and the web preview on localhost. Anything else must be listed exactly in `MOBILE_REDIRECT_URIS` on the backend.
 
 No change is needed in the Google Cloud console: the callback URL is the backend's existing one.
 

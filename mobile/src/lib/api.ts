@@ -65,6 +65,11 @@ async function blobOf(file: LocalFile): Promise<Blob> {
 
 export const api = {
   me: () => req<{ user: User | null }>('/auth/me'),
+  // Sign-in: trades the one-time code from the redirect, plus the PKCE verifier, for a session token.
+  exchangeCode: (code: string, codeVerifier: string, redirectUri: string) =>
+    req<{ token: string }>('/auth/mobile/token', {
+      method: 'POST', body: JSON.stringify({ code, code_verifier: codeVerifier, redirect_uri: redirectUri }),
+    }),
   logout: () => req<{ ok: true }>('/auth/logout', { method: 'POST' }),
   getProfile: () => req<{ profile: Profile | null }>('/profile'),
   saveProfile: (p: ProfileInput) =>
