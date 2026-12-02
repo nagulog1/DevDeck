@@ -1,27 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ExploreItem, imageSrc } from '../api';
 import Logo from '../components/Logo';
 import { useReveal } from '../motion';
+import { useCached } from '../cache';
 import { ExploreSkeleton } from '../components/Skeleton';
 
 export default function Explore() {
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
-  const [items, setItems] = useState<ExploreItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [pageSize, setPageSize] = useState(12);
-  const [error, setError] = useState('');
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      api.explore(q, page).then((r) => { setItems(r.profiles); setTotal(r.total); setPageSize(r.pageSize); setError(''); })
-        .catch((e) => setError(e.message))
-        .finally(() => setLoaded(true));
-    }, 250);
-    return () => clearTimeout(t);
-  }, [q, page]);
+  // Results seen before (this page of this search) show at once and refresh quietly; new searches wait for typing to pause.
+  const { data, error } = useCached(`explore:${page}:${q.trim().toLowerCase()}`, () => api.explore(q, page), { delay: 250 });
+  const items: ExploreItem[] = data?.profiles ?? [];
+  const total = data?.total ?? 0;
+  const pageSize = data?.pageSize ?? 12;
+  const loaded = data !== undefined || !!error;
 
   useReveal('.explore-card');
 

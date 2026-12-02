@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toPng } from 'html-to-image';
 import { api, CardData } from '../api';
+import { useCached } from '../cache';
 import CardView from '../components/CardView';
 import Logo from '../components/Logo';
 import Heatmap from '../components/Heatmap';
@@ -10,15 +11,10 @@ import { useTilt } from '../motion';
 
 export default function CardPage() {
   const { username = '' } = useParams();
-  const [data, setData] = useState<CardData | null>(null);
-  const [error, setError] = useState('');
+  // Shows the card from the last visit at once and refreshes it quietly. Only public cards are kept.
+  const { data, error } = useCached<CardData>(`card:${username}`, () => api.card(username), { keep: (d) => d.profile.is_public });
   const [copied, setCopied] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setData(null); setError('');
-    api.card(username).then(setData).catch((e) => setError(e.message));
-  }, [username]);
 
   // The card deals itself in when it first loads. The class comes off once that is over, so the
   // downloaded PNG never catches the card half way through its entrance.
@@ -28,7 +24,7 @@ export default function CardPage() {
     setEntering(true);
     const t = setTimeout(() => setEntering(false), 1600);
     return () => clearTimeout(t);
-  }, [data]);
+  }, [username, !!data]); // once per card, not again when a background refresh brings new numbers
 
   const contest = data?.stats.find((s) => s.platform === 'leetcode')?.data?.contest;
   const contributions = data?.stats.find((s) => s.platform === 'github')?.data?.contributions;
