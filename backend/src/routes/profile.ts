@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { pool, query } from '../db.js';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { audit } from '../auditLog.js';
 
 const r = Router();
 
@@ -117,6 +118,7 @@ r.put('/profile/visibility', requireAuth, async (req, res) => {
      WHERE user_id=$3 RETURNING is_public, resume_public`,
     [parsed.data.isPublic ?? null, parsed.data.resumePublic ?? null, (req.user as any).id]);
   if (!rows[0]) return res.status(409).json({ error: 'Save your profile first' });
+  audit((req.user as any).id, 'profile.visibility', { isPublic: rows[0].is_public, resumePublic: rows[0].resume_public });
   res.json(rows[0]);
 });
 

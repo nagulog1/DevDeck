@@ -69,7 +69,8 @@ r.get('/api/share/:username', ogLimiter, async (req, res) => {
   if (!USERNAME.test(String(req.params.username))) return res.status(404).send('Not found');
   const card = await loadCard(String(req.params.username));
   if (!card) return res.status(404).send('Not found');
-  const origin = `${req.protocol}://${req.get('host')}`;
+  // Never the Host header: a spoofed one could poison cached link previews.
+  const origin = config.clientUrl;
   const target = `${config.clientUrl}/u/${encodeURIComponent(card.username)}`;
   const title = `${card.name} on DevDeck`;
   const desc = card.headline || 'Developer profile card';

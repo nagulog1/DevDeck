@@ -91,6 +91,10 @@ r.get('/u/:username/resume', async (req, res) => {
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `inline; filename="${rows[0].filename}"`);
   res.setHeader('Cache-Control', 'private, no-store');
+  // The PDF is user-uploaded. Open it in the browser's viewer, but in a sandbox with an opaque origin, so
+  // nothing inside it can run as this site or read its cookies (helmet's site-wide CSP is replaced here).
+  res.setHeader('Content-Security-Policy', 'sandbox');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.send(rows[0].content);
 });
 

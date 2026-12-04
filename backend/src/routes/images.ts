@@ -3,14 +3,17 @@ import { query } from '../db.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { USERNAME } from './profile.js';
 import { PRESETS, PRESET_DIR, isPreset, presetFile } from '../presets.js';
+import { stripImageMetadata, type ImageMime } from '../imageClean.js';
 
 const r = Router();
 const LIMITS = { avatar: 1024 * 1024, banner: 2 * 1024 * 1024 } as const;
 type Kind = keyof typeof LIMITS;
 const isKind = (k: unknown): k is Kind => k === 'avatar' || k === 'banner';
+// Column names are never built from request input, even after isKind().
+const PRESET_COLUMN = { avatar: 'avatar_preset', banner: 'banner_preset' } as const satisfies Record<Kind, string>;
 
 /** Detect PNG / JPEG / WebP by magic bytes (never trust the declared content type). */
-function sniffMime(b: Buffer): string | null {
+function sniffMime(b: Buffer): ImageMime | null {
   if (b.length > 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
   if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
   if (b.length > 12 && b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP') return 'image/webp';
@@ -34,20 +37,28 @@ r.put('/profile/image/:kind', requireAuth, rawImage, async (req, res) => {
   if (body.length > LIMITS[kind]) return res.status(413).json({ error: `Image is too large (max ${LIMITS[kind] / 1024 / 1024} MB)` });
   const mime = sniffMime(body);
   if (!mime) return res.status(400).json({ error: 'That file is not a PNG, JPEG or WebP image' });
+  // Never publish the original bytes: a phone photo's EXIF can include where it was taken.
+  let clean: Buffer;
+  try {
+    clean = await stripImageMetadata(body, mime);
+  } catch {
+    return res.status(400).json({ error: 'That image could not be read. Try saving it again as PNG or JPEG.' });
+  }
   await query(
     `INSERT INTO profile_image (profile_id, kind, mime, content) VALUES ($1,$2,$3,$4)
      ON CONFLICT (profile_id, kind) DO UPDATE SET mime=EXCLUDED.mime, content=EXCLUDED.content, updated_at=now()`,
-    [pid, kind, mime, body]);
+    [pid, kind, mime, clean]);
   // An upload replaces a stock image picked earlier.
-  await query(`UPDATE profile SET ${kind}_preset=NULL WHERE id=$1`, [pid]);
+  await query(`UPDATE profile SET ${PRESET_COLUMN[kind]}=NULL WHERE id=$1`, [pid]);
   res.json({ ok: true });
 });
 
 r.delete('/profile/image/:kind', requireAuth, async (req, res) => {
-  if (!isKind(req.params.kind)) return res.status(400).json({ error: 'Unknown image type' });
+  const kind: unknown = req.params.kind;
+  if (!isKind(kind)) return res.status(400).json({ error: 'Unknown image type' });
   const pid = await profileIdFor((req.user as any).id);
-  await query('DELETE FROM profile_image WHERE profile_id=$1 AND kind=$2', [pid, String(req.params.kind)]);
-  await query(`UPDATE profile SET ${req.params.kind}_preset=NULL WHERE id=$1`, [pid]); // "Remove" clears a stock pick too
+  await query('DELETE FROM profile_image WHERE profile_id=$1 AND kind=$2', [pid, kind]);
+  await query(`UPDATE profile SET ${PRESET_COLUMN[kind]}=NULL WHERE id=$1`, [pid]); // "Remove" clears a stock pick too
   res.json({ ok: true });
 });
 
@@ -63,7 +74,7 @@ r.put('/profile/preset/:kind', requireAuth, async (req, res) => {
   if (id !== null && !isPreset(kind, id)) return res.status(400).json({ error: 'Unknown picture' });
   const pid = await profileIdFor((req.user as any).id);
   if (!pid) return res.status(409).json({ error: 'Save your profile first' });
-  await query(`UPDATE profile SET ${kind}_preset=$1, updated_at=now() WHERE id=$2`, [id, pid]);
+  await query(`UPDATE profile SET ${PRESET_COLUMN[kind]}=$1, updated_at=now() WHERE id=$2`, [id, pid]);
   if (id) await query('DELETE FROM profile_image WHERE profile_id=$1 AND kind=$2', [pid, kind]);
   res.json({ ok: true, id });
 });
@@ -74,7 +85,7 @@ r.get('/u/:username/image/:kind', async (req, res) => {
   const kind = req.params.kind as Kind;
   // The upload if there is one, otherwise the stock image the user picked.
   const { rows } = await query(
-    `SELECT i.mime, i.content, p.is_public, p.${kind}_preset AS preset
+    `SELECT i.mime, i.content, p.is_public, p.${PRESET_COLUMN[kind]} AS preset
      FROM profile p LEFT JOIN profile_image i ON i.profile_id=p.id AND i.kind=$2
      WHERE p.username=$1 AND (p.is_public OR p.user_id=$3)`,
     [req.params.username, kind, (req.user as any)?.id ?? null]);
