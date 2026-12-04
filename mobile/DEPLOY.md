@@ -83,7 +83,11 @@ returns to the app.
 3. Open the update on [expo.dev](https://expo.dev) (your project > Updates), and scan its **Preview** QR code with
    the iPhone camera. It opens in Expo Go and keeps working with the computer off.
 
-This works because the backend allows the `exp` scheme (`MOBILE_REDIRECT_SCHEMES=devdeck,exp` in `render.yaml`).
+Google sign-in in Expo Go needs one extra step, because the production backend only sends sign-in codes to
+app addresses it knows. Tap **Continue with Google** once: the browser shows
+"This app address is not allowed to sign in: exp://u.expo.dev/...". Copy that whole address into the Render
+environment variable `MOBILE_REDIRECT_URIS` (comma-separated if there are several) and save. Sign-in then works.
+The address changes when the update branch or app version changes. The installed app (APK, TestFlight) needs no setup.
 
 ### 4c. iPhone through TestFlight (Apple Developer account)
 
