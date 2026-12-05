@@ -1,0 +1,128 @@
+# Builds the DevDeck Android app (mobile/) into an installable APK on GitHub's own runners.
+# No Expo account or secrets are needed: the native project is generated with `expo prebuild`
+# and compiled with Gradle, the same way EAS does it.
+#
+# - Push a tag like v1.0.1      -> GitHub Release "v1.0.1" with the APK attached
+# - Actions > Android APK > Run -> Release with the tag you type, or the rolling "android-latest" pre-release
+# - Pull request touching mobile/ -> APK as a downloadable workflow artifact (no release), to check the build
+name: Android APK
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create, e.g. v1.0.1. Leave empty to update the 'android-latest' pre-release."
+        required: false
+        default: ""
+  pull_request:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      # Same values as the eas.json "base" profile; Metro bakes them into the JavaScript bundle.
+      EXPO_PUBLIC_API_URL: https://devdeck-t9ed.onrender.com
+      EXPO_PUBLIC_WEB_URL: https://devdeck-t9ed.onrender.com
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Work out version
+        id: version
+        run: |
+          APP_VERSION=$(node -p "require('./app.json').expo.version")
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && [ -n "${INPUT_TAG}" ]; then
+            TAG="${INPUT_TAG}"
+          elif [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="android-latest"
+          else
+            TAG=""
+          fi
+          case "$TAG" in
+            v[0-9]*) NAME="${TAG#v}" ;;
+            *) NAME="${APP_VERSION}-build.${GITHUB_RUN_NUMBER}" ;;
+          esac
+          # versionCode must grow with every build so a new APK installs over the old one.
+          echo "code=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+          echo "name=${NAME}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "file=devdeck-${NAME}.apk" >> "$GITHUB_OUTPUT"
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Set version
+        run: |
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ steps.version.outputs.code }}/; s/versionName \"[^\"]*\"/versionName \"${{ steps.version.outputs.name }}\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+
+      - name: Build APK
+        working-directory: mobile/android
+        # Two ARM builds cover every real Android phone and halve the native compile time.
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+
+      - name: Rename APK
+        run: |
+          mkdir -p dist-apk
+          cp android/app/build/outputs/apk/release/app-release.apk "dist-apk/${{ steps.version.outputs.file }}"
+          ls -l dist-apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.version.outputs.file }}
+          path: mobile/dist-apk/${{ steps.version.outputs.file }}
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        if: steps.version.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          APK: dist-apk/${{ steps.version.outputs.file }}
+        run: |
+          if [ "$TAG" = "android-latest" ]; then
+            gh release delete "$TAG" --cleanup-tag --yes || true
+            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --prerelease \
+              --title "DevDeck Android (latest build)" \
+              --notes "Built from ${GITHUB_SHA::7}. Download the APK below on your phone and open it to install."
+          elif gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "DevDeck ${TAG}" --generate-notes
+          fi
