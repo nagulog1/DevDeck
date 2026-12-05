@@ -5,7 +5,7 @@ database on Neon (free), and the app is built in the cloud by EAS (Expo's build 
 
 You need four free accounts: **Neon**, **Render**, **Google Cloud** (you already have an OAuth client for local
 sign-in) and **Expo** (expo.dev). For iPhone through TestFlight you also need an **Apple Developer** account
-($99 a year); without one, use Expo Go (step 4b).
+($99 a year); without one, use Expo Go (step 4c).
 
 ## 1. Database (Neon, about 3 minutes)
 
@@ -62,7 +62,36 @@ eas init                  # creates the Expo project and writes its id into app.
 eas update:configure      # turns on over-the-air updates; commit the app.json change
 ```
 
-### 4a. Android: install an APK
+### 4a. Android: install an APK from GitHub (no Expo account needed)
+
+The workflow `.github/workflows/android-apk.yml` builds the APK on GitHub's own runners and attaches it to a
+GitHub Release. It needs no secrets and no Expo account, so you can skip the `eas` setup above for Android.
+
+- **New version:** push a tag that starts with `v`, for example
+  ```bash
+  git tag v1.0.1 && git push origin v1.0.1
+  ```
+  The release "DevDeck v1.0.1" appears under **Releases** with `devdeck-1.0.1.apk` attached.
+- **Without a tag:** on GitHub open **Actions > Android APK > Run workflow** (branch `main`). Leave the box empty
+  to refresh the "android-latest" pre-release, or type a tag such as `v1.0.1` to make a proper release.
+- **Pull requests** that change `mobile/` also build the APK, as a check. It is under the run's **Artifacts**
+  (zipped, kept for 14 days) and no release is made.
+
+A build takes about 20 to 30 minutes. On the phone, open the release page (you need to be signed in to GitHub,
+because the repository is private), download the `.apk` and open it. Allow "Install unknown apps" for your
+browser when Android asks. Each build has a higher version code, so a new APK installs over the old one and
+keeps you signed in.
+
+Things to know:
+
+- These APKs are signed with the standard Android debug key, which is fine for installing yourself but not for
+  Google Play. Use `eas build --profile production` (below) when you want a Play Store build.
+- An APK from GitHub and one from EAS are signed with different keys, so Android will not install one over the
+  other. Uninstall the app first when you switch.
+- `eas update` does not reach GitHub-built APKs. Push a new tag instead.
+- Builds use the private repository's free GitHub Actions minutes (2,000 a month), about 25 per build.
+
+### 4b. Android: install an APK from EAS
 
 ```bash
 eas build --platform android --profile preview
@@ -72,7 +101,7 @@ When it finishes (about 15 minutes), EAS shows a link and a QR code. Open it on 
 install it (allow "Install unknown apps" for your browser when Android asks). Sign in with Google; the browser
 returns to the app.
 
-### 4b. iPhone without a paid Apple account: Expo Go
+### 4c. iPhone without a paid Apple account: Expo Go
 
 1. Install **Expo Go** from the App Store and sign in with your Expo account.
 2. Publish the app as an update:
@@ -89,7 +118,7 @@ app addresses it knows. Tap **Continue with Google** once: the browser shows
 environment variable `MOBILE_REDIRECT_URIS` (comma-separated if there are several) and save. Sign-in then works.
 The address changes when the update branch or app version changes. The installed app (APK, TestFlight) needs no setup.
 
-### 4c. iPhone through TestFlight (Apple Developer account)
+### 4d. iPhone through TestFlight (Apple Developer account)
 
 ```bash
 eas build --platform ios --profile production   # EAS asks for your Apple ID and creates the certificates
@@ -100,7 +129,9 @@ In App Store Connect > TestFlight, add yourself as a tester and install from the
 
 ## Updating the app later
 
-JavaScript-only changes reach installed apps without a new build (the URL variables must be given every time):
+For the GitHub-built Android APK, push a new `v` tag (step 4a); that rebuilds everything.
+
+For EAS builds, JavaScript-only changes reach installed apps without a new build (the URL variables must be given every time):
 
 ```bash
 EXPO_PUBLIC_API_URL=https://devdeck-t9ed.onrender.com EXPO_PUBLIC_WEB_URL=https://devdeck-t9ed.onrender.com \
