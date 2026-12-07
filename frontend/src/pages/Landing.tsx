@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { User } from '../api';
 import Logo, { LogoMark } from '../components/Logo';
 import { useRef } from 'react';
+import type React from 'react';
 import { useCountUp, useReveal, useTilt } from '../motion';
 
 const BARS = [3, 1, 2, 5, 1, 3, 2, 1, 4, 2, 1, 1, 3, 5, 2, 1, 3, 2, 4, 1, 2, 3];
@@ -16,6 +17,18 @@ const FEATURES = [
   { n: '06', title: 'Make it yours', text: 'Add a profile photo and banner, choose the name shown on your card, and choose who can see your profile and resume.' },
   { n: '07', title: 'Get discovered', text: 'Public cards are listed in Explore, a searchable directory of developers by name, username or headline.' },
   { n: '08', title: 'Always up to date', text: 'Stats sync again in the background every hour, or right away when you press Sync now.' },
+];
+
+// Floating shapes (demo #9) behind the hero. Fixed positions, kept to the edges and the gap around
+// the sample card so none sits under the headline. Purely decorative, hidden from screen readers.
+const SHAPES = [
+  { k: 'dot', x: 46, y: 6, s: 18, d: 7, dx: 18, dy: 22, r: 0 },
+  { k: 'ring', x: 92, y: 4, s: 46, d: 9, dx: -20, dy: 26, r: 40 },
+  { k: 'square', x: 97, y: 52, s: 26, d: 8, dx: -16, dy: -22, r: 70 },
+  { k: 'dot', x: 88, y: 92, s: 12, d: 6, dx: 14, dy: -18, r: 0 },
+  { k: 'ring', x: 44, y: 90, s: 30, d: 10, dx: 22, dy: -14, r: -30 },
+  { k: 'square', x: 2, y: 94, s: 20, d: 7.5, dx: 18, dy: -20, r: -60 },
+  { k: 'dot', x: 52, y: 48, s: 10, d: 5.5, dx: -10, dy: 16, r: 0 },
 ];
 
 const STEPS = [
@@ -96,6 +109,14 @@ export default function Landing({ user }: { user: User | null }) {
 
       <main>
         <section className="landing-hero">
+          <div className="landing-float" aria-hidden="true">
+            {SHAPES.map((f, i) => (
+              <span key={i} className={`float float-${f.k}`} style={{
+                left: `${f.x}%`, top: `${f.y}%`, width: f.s, height: f.s,
+                '--d': `${f.d}s`, '--dx': `${f.dx}px`, '--dy': `${f.dy}px`, '--r': `${f.r}deg`,
+              } as React.CSSProperties} />
+            ))}
+          </div>
           <div className="landing-hero-text">
             <div className="label">Developer portfolio card</div>
             <h1 className="display landing-title">One card for everything you have shipped.</h1>

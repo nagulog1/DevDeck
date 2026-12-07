@@ -247,6 +247,13 @@ a.side-user-link:hover { color: var(--accent); }
 .landing-nav .side-item { padding: 14px 0; }
 .landing-nav .side-item:hover { color: var(--ink); }
 .landing-hero { padding: 72px 0 96px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px 56px; align-items: center; }
+.landing-hero { position: relative; isolation: isolate; }
+.landing-float { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.float { position: absolute; display: block; translate: -50% -50%; }
+.float-dot { border-radius: 50%; background: var(--accent); opacity: 0.85; }
+.float-ring { border-radius: 50%; border: 2px solid var(--accent); opacity: 0.6; }
+.float-square { border-radius: 6px; border: 2px solid var(--ink); opacity: 0.25; }
+@media (max-width: 760px) { .float:nth-child(1), .float:nth-child(n + 5) { display: none; } }
 .landing-hero-text { display: flex; flex-direction: column; gap: 28px; }
 .landing-title { font-size: clamp(48px, 6.4vw, 96px); }
 .landing-lede { font-size: 20px; color: var(--grey); max-width: 520px; }
@@ -321,6 +328,13 @@ a.side-user-link:hover { color: var(--accent); }
   /* Scroll reveals (see useReveal in motion.ts) */
   .motion-ready [data-reveal] { transition: opacity 0.7s var(--ease-out), translate 0.7s var(--ease-out); transition-delay: var(--reveal-delay, 0ms); }
   .motion-ready [data-reveal]:not(.in) { opacity: 0; translate: 0 28px; }
+  /* Staggered cards (demo #2): grid items pop in one after another, rising and growing slightly */
+  .motion-ready .landing-feature:not(.in), .motion-ready .landing-step:not(.in), .motion-ready .explore-card:not(.in) { scale: 0.96; }
+  .motion-ready .landing-feature { transition: opacity 0.6s var(--ease-out), translate 0.6s var(--ease-out), scale 0.6s var(--ease-out); transition-delay: var(--reveal-delay, 0ms); }
+
+  /* Floating shapes (demo #9): the shapes behind the landing hero drift slowly back and forth */
+  @keyframes drift { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); } }
+  .float { animation: drift var(--d) ease-in-out infinite alternate; }
 
   /* Buttons and links: a small lift with DevDeck's hard offset shadow, pressed flat on click */
   .btn { transition: translate 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), background-color 0.2s, color 0.2s; }
@@ -334,7 +348,7 @@ a.side-user-link:hover { color: var(--accent); }
   @media (hover: hover) and (pointer: fine) { .preset:hover img { scale: 1.04; } }
   .side-item, .pfx-links a, .explore-card { transition: color 0.2s, background-color 0.2s, border-color 0.2s, translate 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out); }
   @media (hover: hover) and (pointer: fine) { .pfx-links a:hover { translate: 0 -2px; } }
-  .motion-ready .explore-card { transition: opacity 0.7s var(--ease-out), translate 0.5s var(--ease-out), box-shadow 0.25s var(--ease-out), border-color 0.2s; transition-delay: var(--reveal-delay, 0ms), var(--reveal-delay, 0ms), 0ms, 0ms; }
+  .motion-ready .explore-card { transition: opacity 0.7s var(--ease-out), translate 0.5s var(--ease-out), box-shadow 0.25s var(--ease-out), border-color 0.2s, scale 0.5s var(--ease-out); transition-delay: var(--reveal-delay, 0ms), var(--reveal-delay, 0ms), 0ms, 0ms, var(--reveal-delay, 0ms); }
   @media (hover: hover) and (pointer: fine) { .explore-card:hover, .motion-ready .explore-card.in:hover { translate: 0 -10px; box-shadow: 0 16px 0 -4px var(--accent); border-color: var(--ink); transition-delay: 0ms; } }
   .pf-status .dot { animation: pulse 2.4s ease-in-out infinite; }
 
@@ -368,7 +382,7 @@ a.side-user-link:hover { color: var(--accent); }
   @media (hover: hover) and (pointer: fine) { .landing-feature:hover::before { scale: 1 1; } }
   .landing-feature .landing-num { transition: translate 0.3s var(--ease-out); }
   @media (hover: hover) and (pointer: fine) { .landing-feature:hover .landing-num { translate: 6px 0; } }
-  .motion-ready .landing-step { transition: opacity 0.7s var(--ease-out), translate 0.7s var(--ease-out), box-shadow 0.3s var(--ease-out); transition-delay: var(--reveal-delay, 0ms), var(--reveal-delay, 0ms), 0ms; }
+  .motion-ready .landing-step { transition: opacity 0.7s var(--ease-out), translate 0.7s var(--ease-out), box-shadow 0.3s var(--ease-out), scale 0.7s var(--ease-out); transition-delay: var(--reveal-delay, 0ms), var(--reveal-delay, 0ms), 0ms, var(--reveal-delay, 0ms); }
   @media (hover: hover) and (pointer: fine) {
     .landing-step:hover { translate: 0 -10px; box-shadow: 0 16px 0 -4px var(--accent); }
     .motion-ready .landing-step.in:hover { translate: 0 -10px; transition-delay: 0ms; }

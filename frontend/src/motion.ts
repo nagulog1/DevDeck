@@ -22,7 +22,7 @@ export function useReveal(selector: string) {
         if (!e.isIntersecting) continue;
         const el = e.target as HTMLElement;
         // Things that come into view together arrive one after another, a little apart.
-        el.style.setProperty('--reveal-delay', `${Math.min(i++, 6) * 70}ms`);
+        el.style.setProperty('--reveal-delay', `${Math.min(i++, 7) * 90}ms`);
         el.classList.add('in');
         io.unobserve(el);
       }
