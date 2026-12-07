@@ -4,6 +4,47 @@ A developer profile card. Sign in with Google, link your GitHub, LeetCode and Co
 
 **Stack:** React 19 + Vite + TypeScript (`frontend/`), Node.js + Express + TypeScript (`backend/`), PostgreSQL 16, and an Expo (React Native) app for iOS and Android (`mobile/`, see [mobile/README.md](mobile/README.md)).
 
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Clients
+        web["Website<br/>React 19 + Vite<br/>(frontend/)"]
+        app["Mobile app<br/>Expo / React Native<br/>(mobile/)"]
+    end
+
+    subgraph Render["Render web service (render.yaml)"]
+        api["Express API<br/>/api/*"]
+        static["Built website<br/>frontend/dist + OG images"]
+    end
+
+    db[("PostgreSQL on Neon<br/>profiles, stats, sessions")]
+    google["Google OAuth"]
+    sources["GitHub, LeetCode,<br/>Codeforces APIs"]
+    ai["Gemini / Claude<br/>(resume parsing)"]
+
+    subgraph GHA["GitHub Actions"]
+        apk["android-apk.yml<br/>builds the APK"]
+    end
+    release["GitHub Release<br/>(APK download)"]
+
+    web -->|"cookie session"| api
+    app -->|"Bearer token"| api
+    static -.->|serves| web
+    api --> db
+    api -->|"sign-in (web + PKCE for mobile)"| google
+    api -->|"stats sync"| sources
+    api --> ai
+    apk -->|"v* tag or manual run"| release
+    release -.->|install| app
+```
+
+- **One Render service** builds the frontend and serves it alongside the Express API, so the website and `/api` share one origin. It deploys from `main`.
+- **Neon Postgres** holds all data, including login sessions (`connect-pg-simple`). Migrations in `backend/migrations` run on start.
+- **Sign-in** is Google OAuth. The website uses a session cookie; the mobile app signs in through the browser with PKCE, gets a token from `/api/auth/mobile/token` and sends it as `Authorization: Bearer`.
+- **Stats sync** (`backend/src/sync`) pulls from the GitHub, LeetCode and Codeforces APIs. Resume import (`backend/src/resume`) uses Gemini or Claude.
+- **The Android APK** is built by GitHub Actions (`.github/workflows/android-apk.yml`) and attached to a GitHub Release. EAS builds are described in [mobile/DEPLOY.md](mobile/DEPLOY.md).
+
 ## Run it locally
 
 You need Node 20+ and either Docker or a local PostgreSQL 16.
@@ -58,7 +99,7 @@ Set `data-font` on `<html>` in `frontend/index.html`: `grotesk` (default), `seri
 
 ## Not built yet
 
-Editing projects and badges (the API has no endpoints for them yet), Docker images for deployment, and CI.
+Editing projects and badges (the API has no endpoints for them yet), and Docker images for deployment. CI only builds the Android APK so far.
 
 ## Database on Neon
 
